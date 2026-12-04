@@ -1,0 +1,1427 @@
+/* Дизайн-система v2: библиотека графиков и визуальных компонентов.
+   Один файл: токены (палитра, карта метрик, размеры, светлая и тёмная темы) и все компоненты (классы hr-*).
+   Правило: у каждого типа компонента ровно ОДИН вид. Цвета только из токенов. */
+
+/* =========================================================
+   1. Токены
+   ========================================================= */
+:root {
+  color-scheme: light;
+  --hr-font-family: "Onest", "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+  /* Заголовки — фирменный Unbounded из гайдбука (в нём есть и кириллица, и латиница). Текст и цифры остаются на Onest */
+  --hr-font-display: "Unbounded", "Onest", "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+
+  /* Шкала текста */
+  --hr-text-11: 11px; --hr-text-12: 12px; --hr-text-13: 13px; --hr-text-14: 14px;
+  --hr-text-16: 16px; --hr-text-20: 20px; --hr-text-28: 28px; --hr-text-40: 40px;
+  /* Радиусы: мелкие элементы (бейдж, ячейка), вложенный блок, карточка, панель, пилюля. Других значений в системе нет */
+  --hr-radius-xs: 6px; --hr-radius-s: 8px; --hr-radius-m: 14px; --hr-radius-l: 20px; --hr-radius-pill: 999px;
+  /* Высота всех контролов — одна */
+  --hr-control-h: 34px;
+  --hr-ease-out: cubic-bezier(.23, 1, .32, 1);
+  --hr-ease-drawer: cubic-bezier(.32, .72, 0, 1);
+  --hr-sidebar-width: 244px;
+  /* Отступы */
+  --hr-space-1: 4px; --hr-space-2: 8px; --hr-space-3: 12px; --hr-space-4: 16px; --hr-space-5: 24px; --hr-space-6: 32px;
+  /* Размеры графиков: высота поля по умолчанию, малая и крупная; поля вокруг области рисования читает hr-charts.js */
+  --hr-chart-h: 260px; --hr-chart-h-s: 180px; --hr-chart-h-l: 340px;
+  --hr-chart-pad-l: 44px; --hr-chart-pad-r: 16px; --hr-chart-pad-t: 14px; --hr-chart-pad-b: 28px;
+  --hr-chart-mark-radius: 4px; --hr-chart-line-w: 2.25px;
+
+  /* Нейтрали из гайдбука: светло-серый холст, белые панели, молочные вложенные блоки, графитовый текст.
+     Серые нейтральные, без тёплого и холодного подтона: молочные подложки гайдбука на экране выглядят грязно. */
+  --hr-canvas: #E6E6E6;
+  --hr-surface: #FFFFFF;
+  --hr-surface-2: #F5F5F5;
+  --hr-surface-3: #EBEBEB;
+  --hr-text: #333333;
+  --hr-text-2: #6B6B6B;
+  --hr-text-3: #8F8F8F;
+  --hr-line: rgb(51 51 51 / .14);
+  --hr-line-strong: rgb(51 51 51 / .26);
+  --hr-grid: rgb(51 51 51 / .09);
+  --hr-hover: rgb(51 51 51 / .06);
+  --hr-scrim: rgb(230 230 230 / .5);
+  --hr-scrim-blur: blur(8px) saturate(1.2);
+  --hr-shadow: 0 1px 2px rgb(51 51 51 / .04), 0 8px 24px -14px rgb(51 51 51 / .12);
+  --hr-shadow-lift: 0 1px 2px rgb(51 51 51 / .05), 0 18px 36px -18px rgb(51 51 51 / .22);
+  --hr-shadow-pop: 0 1px 2px rgb(51 51 51 / .06), 0 24px 48px -16px rgb(51 51 51 / .22);
+  --hr-glass: rgb(255 255 255 / .58);
+  --hr-glass-strong: rgb(255 255 255 / .8);
+  --hr-glass-line: rgb(255 255 255 / .9);
+  --hr-glass-edge: rgb(51 51 51 / .07);
+  --hr-glass-shine: 0 0 0 0 transparent;   /* блик по кромке отключён: стекло плоское */
+  --hr-glass-blur: blur(16px) saturate(1.6);   /* размытие до 20px: тяжёлое размытие тормозит в Safari */
+  --hr-glow-a: rgb(133 21 247 / .14);
+  --hr-glow-b: rgb(146 243 80 / .12);
+
+  /* Акцент интерфейса: фиолетовый бренда — единственный акцент контролов */
+  --hr-accent: #8515F7;
+  --hr-accent-ink: #6D1FC8;
+  --hr-accent-soft: rgb(133 21 247 / .08);
+  --hr-on-accent: #FFFFFF;
+  --hr-brand-green: #92F350;
+  --hr-on-fill: #FFFFFF;
+  /* Выбранный сегмент — один для периода, вкладок и фильтров */
+  --hr-seg-track: #EBEBEB;
+  --hr-seg-thumb: #FFFFFF;
+  --hr-seg-ink: var(--hr-text);
+  --hr-tab-active: var(--hr-accent);
+  --hr-pill-hi: .6; --hr-pill-fill: 55%; --hr-tab-fill: 12%; --hr-tab-edge: 28%; --hr-tab-shine: .7; --hr-pill-edge: 1;
+
+  /* ---- Палитра: цвета по порядку добавления ----
+     1 — основной (бренд, фиолетовый), 2 — второй (бренд, зелёный), 3…7 — дополнительные.
+     Графики и легенды берут цвета серий по этому порядку. Смысла у слотов нет: смысл задаёт карта метрик ниже. */
+  --hr-color-1: #8515F7; --hr-color-1-on: #FFFFFF; /* основной: фиолетовый бренда */
+  --hr-color-2: #7DD940; --hr-color-2-on: #333333; /* второй: зелёный бренда #92F350, для белого фона чуть глубже, чтобы не сливался */
+  --hr-color-3: #FF91E3; --hr-color-3-on: #333333; /* розовый */
+  --hr-color-4: #FFCD1C; --hr-color-4-on: #333333; /* жёлтый */
+  --hr-color-5: #2170FA; --hr-color-5-on: #FFFFFF; /* синий */
+  --hr-color-6: #FF5703; --hr-color-6-on: #333333; /* оранжевый */
+  --hr-color-7: #5B22A7; --hr-color-7-on: #FFFFFF; /* тёмно-фиолетовый (в гайдбуке #420F7A, для светлого фона — #5B22A7) */
+  --hr-color-other: #A3A3AE; --hr-color-other-on: #333333;   /* «Прочее / Другое / Не указано»: всегда серый и последним */
+  --hr-color-muted: #7E7E8A;   /* вторая нейтральная серия: остатки, сравнение, прошлый год */
+  /* Значения заливок — оригинальные цвета гайдбука. Для экрана тонкие элементы и текст темнее заливки:
+     линия = заливка + доля основного текста (--hr-line-mix), текст цвета метрики — --hr-ink-mix.
+     Так на белом получаются оттенки «для светлого фона» из гайдбука, а в тёмной теме берутся его варианты «для графита». */
+  --hr-line-mix: 74%;          /* доля цвета в линиях и тонких элементах */
+  --hr-ink-mix: 50%;           /* доля цвета в тексте цвета метрики */
+  /* Цвет текста для каждого цвета палитры. Подобран вручную: чистый насыщенный оттенок, читаемый на белом.
+     Затемнять цвет подмешиванием серого нельзя — выходит грязный (горчичный, коричневый, болотный).
+     Для жёлтого это янтарный: он чище тёмно-жёлтого и не похож на оранжевый «хуже». Годится для чисел и заголовков, не для мелких подписей. */
+  --hr-color-1-ink: #6D1FC8; --hr-color-2-ink: #1F8A3B; --hr-color-3-ink: #C4329F; --hr-color-4-ink: #E08A00;
+  --hr-color-5-ink: #1B5FE0; --hr-color-6-ink: #E0401A; --hr-color-7-ink: #5B22A7;
+  --hr-color-6-deep: #C4260F;   /* глубокий оттенок оранжевого для второй метрики того же смысла; не смесь с серым */
+
+  /* ---- Карта метрик (библиотека метрик): какая метрика какого цвета ----
+     Правится здесь одной строкой. Привязка необязательна: график без метрики рисуется основным цветом.
+     Чтобы подключить метрику, добавь строку тут, строку с -ink ниже и строку [data-hr-metric] в разделе 1б. */
+  --hr-metric-general: var(--hr-color-1);      /* общий итог, численность */
+  --hr-metric-hire: var(--hr-color-2);         /* приток, найм */
+  --hr-metric-dismissal: var(--hr-color-6);    /* отток, увольнения */
+  --hr-metric-turnover: var(--hr-metric-dismissal);
+  --hr-metric-voluntary: var(--hr-color-6);    /* отток по инициативе сотрудника */
+  --hr-metric-company: var(--hr-color-6-deep);  /* по инициативе компании: тот же оттенок, глубже */
+  --hr-metric-net: var(--hr-color-7);          /* чистый прирост: тёмно-фиолетовый */
+  --hr-metric-transfer: var(--hr-color-5);     /* перемещения */
+  --hr-metric-maternity: var(--hr-color-3);
+  --hr-metric-tenure: var(--hr-color-1);
+  --hr-metric-probation: var(--hr-color-1);
+  --hr-metric-warning: var(--hr-color-4);
+
+  /* цвет текста каждой метрики: тот же номер палитры с -ink */
+  --hr-metric-general-ink: var(--hr-color-1-ink); --hr-metric-hire-ink: var(--hr-color-2-ink); --hr-metric-dismissal-ink: var(--hr-color-6-ink); --hr-metric-turnover-ink: var(--hr-metric-dismissal-ink); --hr-metric-voluntary-ink: var(--hr-color-6-ink); --hr-metric-company-ink: var(--hr-color-6-ink); --hr-metric-net-ink: var(--hr-color-7-ink); --hr-metric-transfer-ink: var(--hr-color-5-ink); --hr-metric-maternity-ink: var(--hr-color-3-ink); --hr-metric-tenure-ink: var(--hr-color-1-ink); --hr-metric-probation-ink: var(--hr-color-1-ink); --hr-metric-warning-ink: var(--hr-color-4-ink);
+
+  /* Знак значения (столбцы выше и ниже нуля, отклонения, мостик без своих цветов) */
+  --hr-sign-pos: var(--hr-color-2); --hr-sign-pos-ink: var(--hr-color-2-ink);
+  --hr-sign-neg: var(--hr-color-6); --hr-sign-neg-ink: var(--hr-color-6-ink);
+
+  /* Совместимость со старыми именами */
+  --hr-cat-1: var(--hr-color-1); --hr-cat-2: var(--hr-color-2); --hr-cat-3: var(--hr-color-3); --hr-cat-4: var(--hr-color-4); --hr-cat-5: var(--hr-color-5); --hr-cat-6: var(--hr-color-6); --hr-cat-7: var(--hr-color-7);
+  --hr-cat-other: var(--hr-color-other); --hr-neutral-series: var(--hr-color-other); --hr-neutral-series-2: var(--hr-color-muted);
+
+  /* Оценка «лучше / хуже» и статусы */
+  --hr-good-ink: var(--hr-color-2-ink); --hr-good-bg: rgb(146 243 80 / .22);
+  --hr-bad-ink: var(--hr-color-6-ink); --hr-bad-bg: rgb(255 87 3 / .11);
+  --hr-warn-ink: var(--hr-color-4-ink); --hr-warn-bg: rgb(255 205 28 / .55);
+
+  /* Тепловая шкала: одна фиолетовая семья */
+  --hr-heat-0: #EBEBEB; --hr-heat-1: #E7D5FE; --hr-heat-2: #D0AEFC; --hr-heat-3: #B682FA; --hr-heat-4: #9C4CF8; --hr-heat-5: #8515F7;
+
+  --hr-focus: 0 0 0 2px var(--hr-surface), 0 0 0 4px var(--hr-accent);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  /* Графит гайдбука: холст #222222, панели #333333, вложенные блоки светлее — до #4A4A4A */
+  --hr-canvas: #222222; --hr-surface: #333333; --hr-surface-2: #3C3C3C; --hr-surface-3: #4A4A4A;
+  --hr-text: #FFFFFF; --hr-text-2: #E6E6E6; --hr-text-3: #A8A8A8;
+  --hr-line: rgb(255 255 255 / .08); --hr-line-strong: rgb(255 255 255 / .17); --hr-grid: rgb(255 255 255 / .06);
+  --hr-hover: rgb(255 255 255 / .05); --hr-scrim: rgb(0 0 0 / .55);
+  --hr-shadow: 0 1px 2px rgb(0 0 0 / .3), 0 12px 30px -16px rgb(0 0 0 / .7);
+  --hr-shadow-lift: 0 1px 2px rgb(0 0 0 / .35), 0 24px 48px -20px rgb(0 0 0 / .85);
+  --hr-shadow-pop: 0 20px 44px -16px rgb(0 0 0 / .7);
+  --hr-glass: rgb(51 51 51 / .62); --hr-glass-strong: rgb(51 51 51 / .82); --hr-glass-line: rgb(255 255 255 / .09); --hr-glass-edge: rgb(255 255 255 / .06); --hr-glass-shine: 0 0 0 0 transparent;
+  --hr-scrim-blur: blur(4px);
+  --hr-glow-a: rgb(133 21 247 / .30); --hr-glow-b: rgb(146 243 80 / .08);
+  --hr-accent: #B57CFF; --hr-accent-ink: #C9A2FF; --hr-accent-soft: rgb(181 124 255 / .15); --hr-on-accent: #222222; --hr-on-fill: #222222;
+  --hr-seg-track: #2A2A2A; --hr-seg-thumb: #555555; --hr-pill-hi: .10; --hr-pill-fill: 60%; --hr-tab-fill: 20%; --hr-tab-edge: 42%; --hr-tab-shine: .10; --hr-pill-edge: .16;
+  --hr-color-1: #B57CFF; --hr-color-2: #B8F47E; --hr-color-3: #FFB7EB; --hr-color-4: #FFE27B; --hr-color-5: #78ACFF; --hr-color-6: #FF975E; --hr-color-7: #9F72E8;
+  --hr-color-1-ink: #C9A2FF; --hr-color-2-ink: #B8F47E; --hr-color-3-ink: #FFB7EB; --hr-color-4-ink: #FFE27B; --hr-color-5-ink: #8DB9FF; --hr-color-6-ink: #FF975E; --hr-color-7-ink: #B796F0; --hr-color-6-deep: #F0683C;
+  --hr-color-1-on: #222222; --hr-color-2-on: #222222; --hr-color-3-on: #222222; --hr-color-4-on: #222222; --hr-color-5-on: #222222; --hr-color-6-on: #222222; --hr-color-7-on: #222222; --hr-color-other-on: #222222;
+  --hr-color-other: #7C7C86; --hr-color-muted: #A0A0AA; --hr-line-mix: 100%; --hr-ink-mix: 70%;
+  --hr-good-ink: var(--hr-color-2-ink); --hr-good-bg: rgb(184 244 126 / .13);
+  --hr-bad-ink: var(--hr-color-6-ink); --hr-bad-bg: rgb(255 151 94 / .14);
+  --hr-warn-ink: #FFE27B; --hr-warn-bg: rgb(255 226 123 / .12);
+  --hr-heat-0: #4A4A4A; --hr-heat-1: #4B3A6E; --hr-heat-2: #5F4594; --hr-heat-3: #7A55C0; --hr-heat-4: #9868E2; --hr-heat-5: #B57CFF;
+}
+
+/* 1б. Подключение метрик к атрибуту data-hr-metric (по одной строке на метрику) и серий к data-series */
+[data-hr-metric], [data-series] { --metric-ink: var(--hr-text); }   /* запасное значение; у известных метрик и серий цвет текста задан ниже */
+[data-hr-metric="general"] { --metric-color: var(--hr-metric-general); --metric-ink: var(--hr-metric-general-ink); }
+[data-hr-metric="hire"] { --metric-color: var(--hr-metric-hire); --metric-ink: var(--hr-metric-hire-ink); }
+[data-hr-metric="dismissal"] { --metric-color: var(--hr-metric-dismissal); --metric-ink: var(--hr-metric-dismissal-ink); }
+[data-hr-metric="turnover"] { --metric-color: var(--hr-metric-turnover); --metric-ink: var(--hr-metric-turnover-ink); }
+[data-hr-metric="voluntary"] { --metric-color: var(--hr-metric-voluntary); --metric-ink: var(--hr-metric-voluntary-ink); }
+[data-hr-metric="company"] { --metric-color: var(--hr-metric-company); --metric-ink: var(--hr-metric-company-ink); }
+[data-hr-metric="net"] { --metric-color: var(--hr-metric-net); --metric-ink: var(--hr-metric-net-ink); }
+[data-hr-metric="transfer"] { --metric-color: var(--hr-metric-transfer); --metric-ink: var(--hr-metric-transfer-ink); }
+[data-hr-metric="maternity"] { --metric-color: var(--hr-metric-maternity); --metric-ink: var(--hr-metric-maternity-ink); }
+[data-hr-metric="tenure"] { --metric-color: var(--hr-metric-tenure); --metric-ink: var(--hr-metric-tenure-ink); }
+[data-hr-metric="probation"] { --metric-color: var(--hr-metric-probation); --metric-ink: var(--hr-metric-probation-ink); }
+[data-hr-metric="warning"] { --metric-color: var(--hr-metric-warning); --metric-ink: var(--hr-metric-warning-ink); }
+[data-series="1"] { --metric-color: var(--hr-color-1); --metric-ink: var(--hr-color-1-ink); } [data-series="2"] { --metric-color: var(--hr-color-2); --metric-ink: var(--hr-color-2-ink); } [data-series="3"] { --metric-color: var(--hr-color-3); --metric-ink: var(--hr-color-3-ink); }
+[data-series="4"] { --metric-color: var(--hr-color-4); --metric-ink: var(--hr-color-4-ink); } [data-series="5"] { --metric-color: var(--hr-color-5); --metric-ink: var(--hr-color-5-ink); } [data-series="6"] { --metric-color: var(--hr-color-6); --metric-ink: var(--hr-color-6-ink); }
+[data-series="7"] { --metric-color: var(--hr-color-7); --metric-ink: var(--hr-color-7-ink); } [data-series="other"] { --metric-color: var(--hr-color-other); --metric-ink: var(--hr-text-2); }
+
+/* =========================================================
+   2. Основа
+   ========================================================= */
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 80px; }
+body.hr-dashboard {
+  margin: 0; font-family: var(--hr-font-family); font-size: var(--hr-text-14); line-height: 1.45; color: var(--hr-text); background: var(--hr-canvas);
+  min-height: 100dvh; font-variant-numeric: tabular-nums lining-nums; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
+}
+/* Отчёт, встроенный в чужую страницу (корень — не body, например в Dataloom): свой холст, иначе панели тёмной темы стоят на белом */
+.hr-dashboard:not(body) { background: var(--hr-canvas); color: var(--hr-text); border-radius: var(--hr-radius-l); }
+:where(.hr-dashboard) :where(button, input, select, textarea) { font: inherit; color: inherit; }
+:where(.hr-dashboard) :where(button) { cursor: pointer; touch-action: manipulation; background: none; border: 0; padding: 0; }
+.hr-dashboard :focus-visible { outline: none; box-shadow: var(--hr-focus); }
+:where(.hr-dashboard) :where(h1, h2, h3, p) { margin: 0; }
+.hr-muted { color: var(--hr-text-2); }
+.hr-meta { color: var(--hr-text-3); font-size: var(--hr-text-12); }
+.hr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.hr-eyebrow { color: var(--hr-accent-ink); font-weight: 600; font-size: var(--hr-text-13); }
+[hidden] { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* =========================================================
+   3. Каркас: страница, шапка, сайдбар, панель
+   ========================================================= */
+.hr-page { position: relative; z-index: 1; max-width: 1480px; margin: 0 auto; padding: 14px 16px 80px; }
+.hr-hero { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px 28px; padding: 22px 4px 18px; }
+.hr-hero h1 { font-weight: 600; font-size: clamp(28px, 3.4vw, var(--hr-text-40)); line-height: 1.05; letter-spacing: -0.025em; margin-top: 4px; }
+.hr-hero .hr-muted { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.hr-hero-tools { margin-left: auto; padding-top: 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.hr-hero-period { margin-top: 16px; }
+.hr-layout:not([data-sidebar="none"]) { display: grid; grid-template-columns: var(--hr-sidebar-width) minmax(0, 1fr); gap: 16px; align-items: start; }
+.hr-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.hr-view { display: flex; flex-direction: column; gap: 16px; }
+.hr-view[hidden] { display: none; }
+
+/* сайдбар прилипает на той же высоте, что вкладки (12 px) или закреплённая полоса (8 px), без зазора сверху */
+.hr-sidebar { position: sticky; top: 12px; max-height: calc(100dvh - 24px); overflow: auto; padding: 18px 16px; border-radius: var(--hr-radius-m); background: var(--hr-surface); border: 1px solid var(--hr-line); box-shadow: var(--hr-shadow); scrollbar-width: thin; }
+.hr-sidebar > .hr-section-title { font-size: var(--hr-text-16); margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+
+.hr-panel { position: relative; padding: 20px 22px 22px; border-radius: var(--hr-radius-m); background: var(--hr-surface); border: 1px solid var(--hr-line); box-shadow: var(--hr-shadow); min-width: 0; }
+.hr-panel-head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 16px; margin-bottom: 16px; }
+.hr-panel-head > div:first-child { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.hr-panel-tools { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+/* Строка заголовка: название блока и ссылка «Как считать» рядом, на одной линии. Ссылка относится к заголовку, а не к фильтрам:
+   среди контролов другой высоты она сбивала ряд и на узкой ширине отваливалась на отдельную строку */
+.hr-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-width: 0; }
+.hr-title-row > .hr-section-title { min-width: 0; }
+.hr-title-row > .hr-help-link { flex: none; margin: 0; }
+.hr-section-title { font-weight: 600; font-size: var(--hr-text-20); letter-spacing: -0.01em; line-height: 1.25; }
+.hr-panel-head .hr-muted { font-size: var(--hr-text-13); max-width: 72ch; }
+.hr-sub { padding: 16px; border-radius: var(--hr-radius-s); background: var(--hr-surface-2); min-width: 0; }
+.hr-sub-title { font-size: var(--hr-text-14); font-weight: 600; margin-bottom: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.hr-sub-title .hr-meta { font-weight: 500; }
+.hr-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+
+/* =========================================================
+   4. Кнопки — три вида, одна высота
+   .hr-button — вторичная (по умолчанию)
+   .hr-button[data-variant="primary"] — главное действие
+   .hr-help-link — текстовая ссылка
+   .hr-control без aria-pressed ведёт себя как .hr-button
+   ========================================================= */
+:is(.hr-button, .hr-control:not([aria-pressed]), .hr-reset) {
+  height: var(--hr-control-h); display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 14px;
+  border-radius: var(--hr-radius-pill); border: 1px solid var(--hr-line); background: var(--hr-surface); color: var(--hr-text);
+  font-weight: 500; font-size: var(--hr-text-13); white-space: nowrap;
+  transition: transform 160ms var(--hr-ease-out), background-color 160ms ease, border-color 160ms ease, box-shadow 200ms ease;
+}
+:is(.hr-button, .hr-control:not([aria-pressed]), .hr-reset) svg { width: 16px; height: 16px; flex: none; }
+.hr-button[data-variant="primary"] { background: var(--hr-accent); border-color: transparent; color: var(--hr-on-accent); }
+:is(.hr-button, .hr-control, .hr-reset, .hr-icon-button, .hr-period, .hr-tab, .hr-help-link):active { transform: scale(.97); }
+.hr-icon-button { width: var(--hr-control-h); height: var(--hr-control-h); display: grid; place-items: center; border-radius: var(--hr-radius-pill); border: 1px solid var(--hr-line); background: var(--hr-surface); color: var(--hr-text-2); transition: transform 160ms var(--hr-ease-out), background-color 160ms ease, border-color 160ms ease; }
+.hr-icon-button svg { width: 17px; height: 17px; }
+.hr-help-link { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; color: var(--hr-accent-ink); font-weight: 500; font-size: var(--hr-text-13); border-radius: var(--hr-radius-xs); padding: 2px 4px; margin: -2px -4px; transition: transform 160ms var(--hr-ease-out), background-color 160ms ease; }
+.hr-help-link::before { content: "?"; display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid currentColor; font-size: 10px; font-weight: 700; }
+/* Бейдж всегда в одну строку: высота у него фиксированная, поэтому перенос текста вываливал бы подпись за плашку.
+   Узкая колонка не сжимает бейдж: она не может стать уже самой длинной подписи, таблица прокручивается вбок. */
+.hr-badge { display: inline-flex; align-items: center; flex: none; white-space: nowrap; height: 20px; padding: 0 7px; border-radius: var(--hr-radius-xs); font-size: var(--hr-text-11); font-weight: 600; background: var(--hr-surface-3); color: var(--hr-text); }
+/* Бейджи с тоном устроены одинаково: заливка цветом тона, текст цвета обычного текста.
+   Цветного текста нет: жёлтым на белом писать нельзя, а разный текст у разных тонов выглядит несистемно. */
+.hr-badge[data-tone="good"], .hr-badge[data-tone="bad"], .hr-badge[data-tone="warn"], .hr-badge[data-tone="accent"] { color: var(--hr-text); background: color-mix(in srgb, var(--tone) var(--hr-badge-mix, 40%), transparent); }
+.hr-badge[data-tone="good"] { --tone: var(--hr-color-2); }
+.hr-badge[data-tone="bad"] { --tone: var(--hr-color-6); --hr-badge-mix: 34%; }
+.hr-badge[data-tone="warn"] { --tone: var(--hr-color-4); --hr-badge-mix: 55%; }
+.hr-badge[data-tone="accent"] { --tone: var(--hr-color-1); --hr-badge-mix: 24%; }
+/* На тёмной поверхности полупрозрачная заливка тона смешивалась с серым фоном в хаки и коричневый.
+   Поэтому в тёмной теме и на баннере бейдж с тоном залит чистым цветом палитры, текст на нём тёмный (как у любой цветной заливки). */
+:root[data-theme="dark"] .hr-badge:is([data-tone="good"], [data-tone="bad"], [data-tone="warn"], [data-tone="accent"]),
+.hr-hero[data-banner] .hr-badge:is([data-tone="good"], [data-tone="bad"], [data-tone="warn"], [data-tone="accent"]) { background: var(--tone); color: var(--tone-on); }
+.hr-badge[data-tone="good"] { --tone-on: var(--hr-color-2-on); } .hr-badge[data-tone="bad"] { --tone-on: var(--hr-color-6-on); }
+.hr-badge[data-tone="warn"] { --tone-on: var(--hr-color-4-on); } .hr-badge[data-tone="accent"] { --tone-on: var(--hr-color-1-on); }
+.hr-demo-flag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: var(--hr-radius-xs); border: 1px dashed var(--hr-line-strong); color: var(--hr-text-3); font-size: var(--hr-text-11); font-weight: 600; }
+
+/* =========================================================
+   5. Переключатель-сегмент — ОДИН вид для периода, вкладок и аналитических фильтров
+   Разметка не меняется: группа кнопок .hr-period / .hr-control[aria-pressed] / .hr-tab.
+   ========================================================= */
+:is(.hr-row[role="group"]:has(> :is(.hr-period, .hr-control[aria-pressed])), .hr-tabs) {
+  display: inline-flex; flex-wrap: nowrap; gap: 0; padding: 3px; width: fit-content; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+  border-radius: var(--hr-radius-pill); background: var(--hr-seg-track); border: 1px solid var(--hr-line);
+}
+/* position задан отдельно: у группы relative, у вкладок sticky (общий селектор выше перебивал бы sticky) */
+.hr-row[role="group"]:has(> :is(.hr-period, .hr-control[aria-pressed])) { position: relative; }
+.hr-seg-thumb { position: absolute; top: 3px; bottom: 3px; left: 0; z-index: 0; border-radius: var(--hr-radius-pill);
+  /* Стеклянная пилюля: полупрозрачная заливка + размытие + блик сверху и светлая кромка */
+  background: color-mix(in srgb, var(--hr-seg-thumb) var(--hr-pill-fill), transparent);
+  -webkit-backdrop-filter: blur(10px) saturate(1.8); backdrop-filter: blur(10px) saturate(1.8);
+  box-shadow: inset 0 0 0 1px var(--hr-line); transition: transform 240ms var(--hr-ease-out), width 240ms var(--hr-ease-out); pointer-events: none; }
+:is(.hr-period, .hr-control[aria-pressed], .hr-tab) {
+  flex: none; position: relative; z-index: 1; height: calc(var(--hr-control-h) - 8px); min-width: 40px; padding: 0 13px; border-radius: var(--hr-radius-pill); border: 0; background: transparent;
+  color: var(--hr-text-2); font-weight: 500; font-size: var(--hr-text-13); white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  transition: color 200ms ease, transform 160ms var(--hr-ease-out);
+}
+:is(.hr-period, .hr-control, .hr-tab):is([aria-pressed="true"], [aria-selected="true"]) { color: var(--hr-seg-ink); font-weight: 600; }
+/* до запуска скрипта и без него выбранный сегмент виден за счёт фона кнопки */
+:is(.hr-period, .hr-control, .hr-tab):is([aria-pressed="true"], [aria-selected="true"]):not(.has-thumb *) { background: var(--hr-seg-thumb); }
+:is(.hr-period, .hr-control, .hr-tab):disabled { opacity: .4; cursor: not-allowed; }
+.hr-period small { font-size: 10.5px; font-weight: 500; color: var(--hr-text-3); }
+.hr-tabs { position: sticky; top: 12px; z-index: 20; background: var(--hr-glass); border-color: var(--hr-glass-edge); -webkit-backdrop-filter: var(--hr-glass-blur); backdrop-filter: var(--hr-glass-blur); box-shadow: var(--hr-glass-shine), var(--hr-shadow); }
+.hr-tab { height: calc(var(--hr-control-h) - 2px); padding: 0 16px; font-weight: 600; }
+
+/* Закреплённая полоса: вкладки, период, другие глобальные фильтры и подпись среза остаются наверху при прокрутке.
+   Вкладки и фильтры в ней одной высоты (--hr-bar-h). Когда полоса прилипла (HRUI ставит data-stuck), она становится
+   компактнее: ниже контролы, меньше поля, элементы с data-bar-full прячутся. Фон холста закрывает уходящее под неё. */
+.hr-bar { --hr-bar-h: 40px; position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: -8px 0 0; padding: 8px 0; background: var(--hr-canvas); }
+.hr-bar[data-stuck] { --hr-bar-h: 34px; --hr-control-h: 30px; }
+.hr-bar[data-stuck] [data-bar-full] { display: none; }
+.hr-bar[data-stuck] .hr-dropdown-menu { --hr-control-h: 34px; }   /* открытая панель фильтра остаётся обычного размера */
+.hr-bar > .hr-tabs { position: relative; top: auto; height: var(--hr-bar-h); align-items: center; box-shadow: none; }
+.hr-bar > .hr-tabs .hr-tab { height: calc(var(--hr-bar-h) - 8px); min-width: 112px; padding: 0 22px; }
+/* инструменты целиком переходят на вторую строку, если не помещаются рядом с вкладками, и не разъезжаются в столбик */
+.hr-bar-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-left: auto; min-width: 0; flex: 0 1 auto; max-width: 100%; }
+.hr-bar-tools > * { flex: none; }
+.hr-bar .hr-period-bar { height: var(--hr-bar-h); }
+.hr-dashboard .hr-bar .hr-period-bar :is(.hr-period-step, .hr-dropdown > summary) { height: calc(var(--hr-bar-h) - 8px); }
+.hr-bar .hr-period-step { width: calc(var(--hr-bar-h) - 8px); }
+.hr-bar .hr-scope { display: block; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 24px; cursor: default; }
+@media (min-width: 981px) { .hr-layout:has(.hr-bar) .hr-sidebar { top: 8px; max-height: calc(100dvh - 16px); } }
+/* на телефоне инструменты — одна строка под вкладками: длинная подпись среза обрезается, а не уходит на третью строку */
+@media (max-width: 640px) {
+  .hr-bar-tools { flex-wrap: nowrap; flex-basis: 100%; justify-content: flex-start; }   /* с края, иначе лишнее уходит за левую границу */
+  .hr-bar-tools > [data-bar-full] { display: none; }                                   /* второстепенное на телефоне не показывается */
+}
+.hr-tab .hr-badge { margin-left: 4px; height: 18px; }
+/* Главные вкладки — основная навигация, поэтому ярче остальных переключателей:
+   выбранная вкладка залита фирменным фиолетовым, невыбранные — основным цветом текста */
+.hr-tabs .hr-tab { color: var(--hr-text); font-size: var(--hr-text-14); }
+.hr-tabs .hr-tab:is([aria-pressed="true"], [aria-selected="true"]) { color: var(--hr-accent-ink); }
+.hr-tab:is([aria-pressed="true"], [aria-selected="true"]):not(.has-thumb *),
+.hr-tabs .hr-seg-thumb {
+  /* Тонированное стекло: лёгкая заливка акцентом, тонкая акцентная кромка и еле заметный блик по верхнему краю.
+     Без градиентной «линзы» и без тени — выбранная вкладка читается цветом текста и кромкой. */
+  background: color-mix(in srgb, var(--hr-tab-active) var(--hr-tab-fill), transparent);
+  -webkit-backdrop-filter: blur(12px) saturate(1.6); backdrop-filter: blur(12px) saturate(1.6);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hr-tab-active) var(--hr-tab-edge), transparent);
+}
+.hr-tab[aria-selected="true"] .hr-badge { background: color-mix(in srgb, var(--hr-tab-active) 22%, transparent); color: var(--hr-accent-ink); }
+
+/* Нативный select — в виде того же контрола */
+.hr-select { height: var(--hr-control-h); padding: 0 34px 0 14px; border-radius: var(--hr-radius-pill); border: 1px solid var(--hr-line); background: var(--hr-surface) no-repeat right 12px center / 12px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238B8B95' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  appearance: none; font-size: var(--hr-text-13); font-weight: 500; cursor: pointer; transition: border-color 160ms ease, background-color 160ms ease; }
+
+/* Поиск */
+.hr-search { position: relative; }
+.hr-search input { height: var(--hr-control-h); width: 240px; padding: 0 40px 0 14px; border-radius: var(--hr-radius-pill); border: 1px solid var(--hr-line); background: var(--hr-surface); outline: none; font-size: var(--hr-text-13);
+  transition: border-color 160ms ease, box-shadow 200ms ease; }
+.hr-search input::placeholder { color: var(--hr-text-3); }
+/* поле не растягивается при фокусе: анимация ширины двигает соседей */
+.hr-search input:focus { border-color: var(--hr-accent); box-shadow: 0 0 0 4px var(--hr-accent-soft); }
+.hr-search button { position: absolute; right: 3px; top: 3px; width: calc(var(--hr-control-h) - 6px); height: calc(var(--hr-control-h) - 6px); border-radius: 50%; display: grid; place-items: center; background: var(--hr-accent); color: var(--hr-on-accent); transition: transform 160ms var(--hr-ease-out); }
+.hr-search button:active { transform: scale(.92); }
+.hr-search button svg { width: 14px; height: 14px; }
+.hr-input { height: var(--hr-control-h); padding: 0 14px; border-radius: var(--hr-radius-pill); border: 1px solid var(--hr-line); background: var(--hr-surface); outline: none; font-size: var(--hr-text-13); transition: border-color 160ms ease, box-shadow 200ms ease; }
+.hr-input:focus { border-color: var(--hr-accent); box-shadow: 0 0 0 4px var(--hr-accent-soft); }
+
+/* =========================================================
+   6. Выпадающий фильтр (single / multiple) — вид как у кнопки
+   ========================================================= */
+.hr-dropdown { position: relative; }
+.hr-dropdown > summary { list-style: none; height: var(--hr-control-h); display: inline-flex; align-items: center; gap: 6px; padding: 0 12px 0 14px; border-radius: var(--hr-radius-pill);
+  border: 1px solid var(--hr-line); background: var(--hr-surface); font-size: var(--hr-text-13); cursor: pointer; white-space: nowrap; transition: transform 160ms var(--hr-ease-out), background-color 160ms ease, border-color 160ms ease; }
+.hr-dropdown > summary::-webkit-details-marker { display: none; }
+.hr-dropdown > summary:active { transform: scale(.97); }
+.hr-dropdown > summary::after { content: ""; width: 7px; height: 7px; margin-left: 2px; border-right: 1.8px solid var(--hr-text-3); border-bottom: 1.8px solid var(--hr-text-3); transform: translateY(-2px) rotate(45deg); transition: transform 220ms var(--hr-ease-out); }
+.hr-dropdown[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
+.hr-dropdown-label { color: var(--hr-text-2); }
+.hr-dropdown-value { font-weight: 600; color: var(--hr-text); }
+.hr-dropdown.is-set > summary { background: var(--hr-accent-soft); border-color: transparent; }
+.hr-dropdown.is-set .hr-dropdown-value { color: var(--hr-accent-ink); }
+.hr-dropdown-menu { position: absolute; z-index: 25; top: calc(100% + 6px); left: 0; min-width: 230px; max-height: 320px; overflow: auto; padding: 6px; border-radius: var(--hr-radius-m);
+  background: var(--hr-glass-strong); border: 1px solid var(--hr-glass-edge); -webkit-backdrop-filter: var(--hr-glass-blur); backdrop-filter: var(--hr-glass-blur); box-shadow: var(--hr-glass-shine), var(--hr-shadow-pop);
+  transform-origin: top left; transition: opacity 160ms var(--hr-ease-out), transform 160ms var(--hr-ease-out); display: grid; gap: 1px; }
+@starting-style { .hr-dropdown[open] > .hr-dropdown-menu { opacity: 0; transform: scale(.96) translateY(-4px); } }
+:is(.hr-panel-tools, .hr-hero-tools) .hr-dropdown-menu { left: auto; right: 0; transform-origin: top right; }
+.hr-dropdown-option { display: flex; width: 100%; align-items: center; gap: 10px; min-height: 34px; padding: 6px 10px; border-radius: var(--hr-radius-s); font-size: var(--hr-text-13); text-align: left; cursor: pointer; transition: background-color 140ms ease; }
+button.hr-dropdown-option[aria-pressed="true"] { color: var(--hr-accent-ink); font-weight: 600; }
+button.hr-dropdown-option[aria-pressed="true"]::after { content: ""; margin-left: auto; width: 9px; height: 5px; border: 2px solid currentColor; border-top: 0; border-right: 0; transform: rotate(-45deg) translateY(-2px); }
+.hr-dropdown-menu hr { border: 0; height: 1px; background: var(--hr-line); margin: 4px; }
+
+/* Чекбокс — один вид везде */
+.hr-dashboard input[type="checkbox"] { appearance: none; flex: none; width: 17px; height: 17px; margin: 1px 0 0; border-radius: var(--hr-radius-xs); border: 1.5px solid var(--hr-line-strong); background: var(--hr-surface);
+  display: inline-grid; place-items: center; cursor: pointer; transition: background-color 140ms ease, border-color 140ms ease, transform 160ms var(--hr-ease-out); }
+.hr-dashboard input[type="checkbox"]:active { transform: scale(.88); }
+.hr-dashboard input[type="checkbox"]:is(:checked, :indeterminate) { background: var(--hr-accent); border-color: var(--hr-accent); }
+.hr-dashboard input[type="checkbox"]:checked::after { content: ""; width: 9px; height: 5px; border: 2px solid var(--hr-on-accent); border-top: 0; border-right: 0; transform: translateY(-1px) rotate(-45deg); }
+.hr-dashboard input[type="checkbox"]:indeterminate::after { content: ""; width: 8px; height: 2px; border-radius: 1px; background: var(--hr-on-accent); }
+
+/* =========================================================
+   7. Оргфильтр в сайдбаре
+   ========================================================= */
+.hr-org-filter { border-top: 1px solid var(--hr-line); }
+.hr-org-filter > summary { list-style: none; display: flex; align-items: center; gap: 8px; padding: 12px 2px; cursor: pointer; font-weight: 600; font-size: var(--hr-text-14); border-radius: var(--hr-radius-xs); }
+.hr-org-filter > summary::-webkit-details-marker { display: none; }
+.hr-org-filter > summary::before { content: ""; width: 6px; height: 6px; border-right: 1.8px solid var(--hr-text-3); border-bottom: 1.8px solid var(--hr-text-3); transform: rotate(-45deg); transition: transform 220ms var(--hr-ease-out); margin: 0 2px; }
+.hr-org-filter[open] > summary::before { transform: rotate(45deg); }
+.hr-org-filter > summary .hr-meta { margin-left: auto; font-weight: 500; }
+.hr-org-filter > summary .hr-meta.is-set { color: var(--hr-accent-ink); }
+.hr-org-filter-body { padding: 0 0 12px; }
+.hr-org-search { width: 100%; height: 32px; padding: 0 12px; border-radius: var(--hr-radius-s); border: 1px solid var(--hr-line); background: var(--hr-surface-2); outline: none; font-size: var(--hr-text-13); transition: border-color 160ms ease, box-shadow 200ms ease; }
+.hr-org-search:focus { border-color: var(--hr-accent); box-shadow: 0 0 0 3px var(--hr-accent-soft); }
+.hr-org-filter-actions { display: flex; justify-content: space-between; margin: 8px 2px; }
+.hr-org-filter-actions .hr-help-link::before { display: none; }
+.hr-org-filter-actions .hr-help-link:last-child { color: var(--hr-text-3); }
+.hr-org-options { max-height: 228px; overflow: auto; margin: 0 -4px; scrollbar-width: thin; display: grid; gap: 1px; }
+.hr-org-option { display: flex; align-items: center; gap: 10px; padding: 7px 6px; border-radius: var(--hr-radius-s); font-size: var(--hr-text-13); cursor: pointer; transition: background-color 140ms ease; }
+.hr-org-option:has(input:checked) { background: var(--hr-accent-soft); }
+.hr-org-option .hr-meta { margin-left: auto; }
+.hr-sidebar > .hr-reset { width: 100%; margin-top: 12px; }
+
+/* Плашка оргсреза */
+.hr-scope { white-space: nowrap; max-width: 100%; display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: var(--hr-radius-pill); background: var(--hr-accent-soft); color: var(--hr-accent-ink); font-size: var(--hr-text-12); font-weight: 600; }
+
+/* =========================================================
+   8. KPI
+   ========================================================= */
+/* Обычная сетка KPI переносится строками, последняя строка растягивается и пустых ячеек не оставляет.
+   Если есть карточки data-size (hero, wide), включается жёсткая сетка из колонок. */
+/* колонки равной ширины, сколько помещается; неполный последний ряд не растягивается: одна карточка занимает одну колонку */
+.hr-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--hr-kpi-min, 220px)), 1fr)); grid-auto-rows: 1fr; gap: var(--hr-space-3); }   /* все ряды одной высоты — по самой высокой карточке сетки */
+.hr-kpi-grid > .hr-kpi { min-width: 0; }
+.hr-kpi-grid:has(> .hr-kpi[data-size]) { display: grid; grid-template-columns: repeat(var(--hr-kpi-columns, 4), minmax(0, 1fr)); }
+/* главная карточка крупнее намеренно: остальные под неё не растягиваются */
+.hr-kpi-grid:has(> .hr-kpi[data-size="hero"]) { grid-auto-rows: auto; }
+/* своей высоты у карточки нет: все карточки одной сетки равны самой высокой из них, а если все короткие — все короткие */
+.hr-kpi { position: relative; display: flex; flex-direction: column; padding: 16px 18px 14px; text-align: left; border-radius: var(--hr-radius-m); background: var(--hr-surface); border: 1px solid var(--hr-line); box-shadow: var(--hr-shadow); overflow: hidden; color: var(--hr-text);
+  transition: transform 160ms var(--hr-ease-out), box-shadow 260ms var(--hr-ease-out), border-color 200ms ease; }
+.hr-kpi:not([data-hr-metric]):not([data-series]) { --metric-color: var(--hr-color-1); }
+.hr-kpi[data-hr-detail] { cursor: pointer; }
+.hr-kpi[data-hr-detail]:active { transform: scale(.985); }
+.hr-kpi[data-size="hero"] { grid-column: span 2; grid-row: span 2; padding: 22px 24px 18px; }
+.hr-kpi[data-size="wide"] { grid-column: span 2; }
+.hr-kpi-label { display: flex; align-items: center; gap: 8px; color: var(--hr-text-2); font-size: var(--hr-text-13); font-weight: 600; }
+.hr-kpi-label::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--metric-color, var(--hr-color-1)); flex: none; }
+.hr-kpi-label .hr-help-link { margin: -4px 0 -4px auto; font-size: 0; padding: 4px; color: var(--hr-text-3); }
+.hr-kpi-label .hr-help-link::before { width: 18px; height: 18px; font-size: 11px; }
+.hr-kpi-value { font-weight: 600; font-size: var(--hr-text-28); letter-spacing: -0.02em; line-height: 1.12; margin-top: 8px; font-variant-numeric: tabular-nums; }
+.hr-kpi[data-size="hero"] .hr-kpi-value { font-size: 64px; letter-spacing: -0.04em; line-height: 1; margin-top: 18px; }
+.hr-kpi-sub { color: var(--hr-text-3); font-size: var(--hr-text-12); margin-top: 2px; }
+.hr-kpi-deltas { display: flex; flex-direction: column; gap: 3px; margin-top: 8px; font-size: var(--hr-text-12); color: var(--hr-text-2); font-weight: 500; }
+.hr-kpi[data-size] .hr-kpi-deltas { flex-direction: row; flex-wrap: wrap; gap: 4px 14px; }
+.hr-kpi-deltas > span { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.hr-kpi-deltas em { font-style: normal; color: var(--hr-text-3); font-weight: 400; }
+.hr-kpi-deltas .hr-badge { height: 17px; margin-left: 2px; font-size: 10.5px; }
+.hr-kpi-rows { margin-top: 12px; display: grid; border-top: 1px solid var(--hr-line); }
+.hr-kpi-row + .hr-kpi-row { border-top: 1px solid var(--hr-line); }
+.hr-kpi-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; border-radius: var(--hr-radius-s); font-size: var(--hr-text-13); color: var(--hr-text-2); }
+.hr-kpi-row b { color: var(--hr-text); font-weight: 600; }
+/* Строки разбивки вне карточки (столбец рядом с графиком, сверка): пояснение мелким текстом под названием, итог под линией */
+button.hr-kpi-row { width: 100%; text-align: left; gap: 12px; }
+button.hr-kpi-row:disabled { cursor: default; color: var(--hr-text-3); }
+.hr-kpi-row b { flex: none; }
+.hr-kpi-row small { display: block; color: var(--hr-text-3); font-size: var(--hr-text-12); font-weight: 400; }
+.hr-kpi-row[data-total] { border-top-color: var(--hr-line-strong); color: var(--hr-text); font-weight: 600; }
+.hr-kpi-row[data-total] + .hr-kpi-row { margin-top: 10px; }
+.hr-sub > .hr-kpi-rows { margin-top: 4px; border-top: 0; }
+.hr-spark { position: relative; margin-top: auto; height: 40px; width: 100%; }
+.hr-kpi[data-size="hero"] .hr-spark { height: 150px; margin-top: 20px; }
+.hr-spark svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.hr-spark .area { fill: var(--metric-color, var(--hr-color-1)); opacity: .2; transition: opacity 260ms ease; }
+.hr-spark .line { fill: none; stroke: color-mix(in srgb, var(--metric-color, var(--hr-color-1)) var(--hr-line-mix), var(--hr-text)); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.hr-spark-dot { position: absolute; right: -4px; width: 9px; height: 9px; margin-top: -4.5px; border-radius: 50%; background: var(--hr-surface); border: 2px solid var(--metric-color, var(--hr-color-1)); }
+.hr-spark-val { position: absolute; transform: translate(-50%, calc(-100% - 7px)); color: var(--hr-text-2); font-size: var(--hr-text-12); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
+.hr-spark-val[data-edge="start"] { transform: translate(0, calc(-100% - 7px)); }
+.hr-spark-val[data-edge="end"] { transform: translate(-100%, calc(-100% - 9px)); }
+.hr-spark[data-tip] { cursor: crosshair; }
+.hr-spark-axis { display: flex; justify-content: space-between; margin-top: 6px; color: var(--hr-text-3); font-size: var(--hr-text-12); }
+
+/* =========================================================
+   9. Графики, легенда, подсказка
+   ========================================================= */
+.hr-chart { position: relative; width: 100%; }
+.hr-chart svg { display: block; width: 100%; overflow: visible; }
+.hr-chart .axis text, .hr-chart .lbl { fill: var(--hr-text-3); font-size: 11px; font-family: var(--hr-font-family); }
+.hr-chart .lbl-strong { fill: var(--hr-text); font-size: 12px; font-weight: 600; }
+.hr-chart .gridline { stroke: var(--hr-grid); stroke-width: 1; shape-rendering: crispEdges; }
+.hr-chart .zero { stroke: var(--hr-line-strong); stroke-width: 1; shape-rendering: crispEdges; }
+.hr-chart .series-line { stroke: color-mix(in srgb, var(--c) var(--hr-line-mix), var(--hr-text)); fill: none; stroke-width: 2.25; stroke-linejoin: round; stroke-linecap: round; transition: opacity 120ms ease; }
+.hr-chart .series-line.dashed { stroke-dasharray: 5 5; }
+.hr-chart .series-area, .hr-chart .mark { transition: opacity 120ms ease; }
+.hr-chart.is-hover :is(.mark, .series-line, .series-area):not(.on) { opacity: .28; }
+.hr-chart .series-line.on { stroke-width: 2.75; filter: drop-shadow(0 0 3px var(--glow, transparent)); }
+.hr-chart .mark.on { filter: drop-shadow(0 0 3px var(--glow, transparent)); }
+.hr-chart .crosshair { stroke: var(--hr-text-3); stroke-width: 1; stroke-dasharray: 2 3; opacity: 0; transition: opacity 160ms ease; pointer-events: none; }
+.hr-chart .hoverband { fill: var(--hr-hover); opacity: 0; transition: opacity 160ms ease; pointer-events: none; }
+.hr-chart.is-hover :is(.crosshair, .hoverband) { opacity: 1; }
+.hr-chart .pt { stroke: var(--hr-surface); stroke-width: 2; opacity: 0; transition: opacity 160ms ease; pointer-events: none; }
+.hr-chart .pt.on { opacity: 1; }
+.hr-chart .end-label { font-size: 11.5px; font-weight: 600; fill: var(--ci, var(--hr-text)); }
+
+/* Легенда — .hr-series, как в действующей системе */
+.hr-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 12px; }
+.hr-series { display: inline-flex; align-items: center; gap: 7px; padding: 4px 8px; margin: -4px -8px; border-radius: var(--hr-radius-s); font-size: var(--hr-text-13); color: var(--hr-text-2); font-weight: 500; transition: opacity 200ms ease, background-color 160ms ease; }
+.hr-series-v { color: var(--hr-text); font-weight: 600; margin-left: 3px; }
+.hr-series-v:empty { display: none; }
+.hr-series i { width: 10px; height: 10px; border-radius: 3px; background: var(--c, var(--metric-color, var(--hr-color-1))); }
+.hr-series[data-shape="line"] i { width: 14px; height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--c, var(--metric-color, var(--hr-color-1))) var(--hr-line-mix), var(--hr-text)); }
+.hr-series[data-shape="dash"] i { width: 14px; height: 3px; background: repeating-linear-gradient(90deg, var(--c) 0 4px, transparent 4px 7px); }
+button.hr-series[aria-pressed="false"] { opacity: .4; }
+/* Подпись выбранной точки: один кегль (13), подписи — 500 вторым цветом текста, значения — 600 основным */
+.hr-readout { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; min-height: 22px; margin-top: 10px; font-size: var(--hr-text-13); font-weight: 500; color: var(--hr-text-2); }
+.hr-readout > b { color: var(--hr-text); font-weight: 600; }
+.hr-readout > span:not(.hr-readout-item) { color: var(--hr-text-3); font-weight: 500; }
+.hr-readout-item { display: inline-flex; align-items: center; gap: 7px; }
+.hr-readout-item i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.hr-readout-item b { color: var(--hr-text); font-weight: 600; margin-left: 2px; }
+
+.hr-tooltip { position: fixed; z-index: 70; top: 0; left: 0; min-width: 170px; max-width: 300px; padding: 10px 12px; border-radius: var(--hr-radius-m); pointer-events: none;
+  background: var(--hr-glass-strong); border: 1px solid var(--hr-glass-edge); -webkit-backdrop-filter: var(--hr-glass-blur); backdrop-filter: var(--hr-glass-blur);
+  box-shadow: var(--hr-glass-shine), var(--hr-shadow-pop); font-size: var(--hr-text-12); color: var(--hr-text);
+  opacity: 0; transform: translate3d(var(--x, 0), var(--y, 0), 0) scale(.97); transition: opacity 140ms var(--hr-ease-out), transform 90ms linear; }
+.hr-tooltip[data-instant] { transition-duration: 0ms, 90ms; }
+.hr-tooltip.on { opacity: 1; transform: translate3d(var(--x, 0), var(--y, 0), 0) scale(1); }
+.hr-tooltip-title { font-weight: 700; margin-bottom: 6px; }
+.hr-tooltip-row { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
+.hr-tooltip-row i { width: 8px; height: 8px; border-radius: 2px; background: var(--c); flex: none; }
+.hr-tooltip-row span { color: var(--hr-text-2); }
+.hr-tooltip-row b { margin-left: auto; font-weight: 600; padding-left: 12px; }
+.hr-tooltip-note { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--hr-line); color: var(--hr-text-3); }
+
+/* Общая строка-кнопка в списках графиков (мостик, полосы, кольцо, воронка) */
+.hr-bar-row { display: grid; width: 100%; padding: 7px 8px; margin: 0 -8px; border-radius: var(--hr-radius-s); text-align: left; color: var(--hr-text); transition: background-color 140ms ease, transform 160ms var(--hr-ease-out); }
+.hr-bar-row:is(button, a, [tabindex]):active { transform: scale(.985); }
+.hr-bar-fill { transition: filter 240ms ease; }
+
+/* Мостик: два графика на одной оси. Нейтральная полоса — сумма после шага, цветная поверх — само изменение.
+   У строк «на начало» и «на конец» только сумма. */
+.hr-waterfall { display: grid; gap: 4px; }
+.hr-waterfall-group { font-size: var(--hr-text-11); font-weight: 600; color: var(--hr-text-3); margin: 8px 0 0; }
+.hr-waterfall .hr-bar-row { grid-template-columns: 150px minmax(0, 1fr) 86px; align-items: center; gap: 12px; }
+.hr-waterfall-name { font-size: var(--hr-text-13); font-weight: 500; }
+.hr-waterfall-track { position: relative; height: 22px; }
+.hr-waterfall-level { position: absolute; left: 0; top: 0; bottom: 0; border-radius: var(--hr-radius-xs); background: var(--hr-surface-3); }
+.hr-waterfall-track .hr-bar-fill { position: absolute; top: 0; bottom: 0; min-width: 3px; border-radius: var(--hr-radius-xs); }
+.hr-waterfall-value { text-align: right; font-weight: 600; font-size: var(--hr-text-13); }
+.hr-waterfall-value small { display: block; color: var(--hr-text-3); font-weight: 500; font-size: var(--hr-text-11); }
+/* выделенные шаги (highlight) лежат на подложке; подложка шире строки на свои поля, полосы остаются на одной линии с остальными */
+.hr-waterfall-mark { display: grid; gap: 4px; margin: 6px -12px 2px; padding: 8px 12px; border-radius: var(--hr-radius-s); background: var(--hr-surface-2); }
+.hr-waterfall-mark > .hr-waterfall-group { margin-top: 0; }
+.hr-bar-row[data-total] .hr-waterfall-name { font-weight: 700; }
+.hr-bar-row[data-total] .hr-waterfall-level { background: var(--hr-color-other); }
+
+/* Кольцо */
+.hr-donut-wrap { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 20px; align-items: center; }
+.hr-donut { position: relative; }
+.hr-donut-center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; }
+.hr-donut-center b { font-weight: 600; font-size: 30px; line-height: 1; letter-spacing: -0.02em; }
+.hr-donut-center span { color: var(--hr-text-3); font-size: var(--hr-text-12); margin-top: 4px; }
+.hr-donut path { cursor: pointer; transform-origin: 100px 100px; transition: opacity 120ms ease, transform 160ms var(--hr-ease-out); }
+.hr-donut path.on { transform: scale(1.04); }
+.hr-donut-list { display: grid; gap: 2px 24px; }
+.hr-donut-list[data-columns="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.hr-donut-list .hr-bar-row { grid-template-columns: 10px minmax(0, 1fr) auto; align-items: start; gap: 10px; transition: background-color 140ms ease, opacity 200ms ease; }
+.hr-donut-list i { width: 10px; height: 10px; border-radius: 3px; background: var(--c); margin-top: 4px; }
+.hr-donut-list b { font-weight: 600; font-size: var(--hr-text-13); }
+.hr-donut-list small { display: block; color: var(--hr-text-3); font-size: var(--hr-text-12); margin-top: 1px; }
+.hr-donut-list .v { font-weight: 700; }
+
+/* Горизонтальные полосы */
+.hr-hbars { display: grid; gap: 2px; }
+.hr-hbars .hr-bar-row { grid-template-columns: minmax(0, 1fr) 44px; gap: 4px 12px; }
+.hr-hbar-label { font-size: var(--hr-text-13); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hr-hbar-value { grid-row: span 2; align-self: center; text-align: right; font-weight: 700; }
+.hr-hbar-track { height: 6px; border-radius: 3px; background: var(--hr-surface-3); overflow: hidden; }
+.hr-hbar-track .hr-bar-fill { display: block; height: 100%; border-radius: 3px; background: var(--c); }
+
+/* Пол × возраст */
+.hr-pyramid { display: grid; gap: 5px; }
+.hr-pyramid-head { display: flex; justify-content: space-between; font-size: var(--hr-text-12); font-weight: 600; margin-bottom: 6px; }
+.hr-pyramid-row { display: grid; grid-template-columns: 1fr 52px 1fr; align-items: center; gap: 8px; }
+.hr-pyramid-row > span { text-align: center; font-size: var(--hr-text-12); color: var(--hr-text-3); font-weight: 500; }
+.hr-pyramid-side { display: flex; height: 18px; }
+.hr-pyramid-side:first-child { justify-content: flex-end; }
+.hr-pyramid-side .hr-bar-fill { height: 100%; min-width: 26px; border-radius: 4px; display: flex; align-items: center; padding: 0 6px; font-size: var(--hr-text-11); font-weight: 600; }
+.hr-pyramid-side:last-child .hr-bar-fill { justify-content: flex-end; }
+
+/* Полоса 100% */
+.hr-stack100 { display: flex; height: 34px; border-radius: var(--hr-radius-s); overflow: hidden; gap: 2px; }
+.hr-stack100 > * { height: 100%; display: flex; align-items: center; padding: 0 10px; color: var(--on, var(--hr-on-fill)); font-size: var(--hr-text-12); font-weight: 600; white-space: nowrap; overflow: hidden; transition: filter 240ms ease, opacity 200ms ease; }
+.hr-stack100.is-hover > :not(.on) { opacity: .45; }
+
+/* Воронка */
+.hr-funnel { display: grid; gap: 4px; }
+.hr-funnel .hr-bar-row { grid-template-columns: 150px minmax(0, 1fr) 150px; align-items: center; gap: 14px; }
+.hr-funnel-name { font-size: var(--hr-text-13); font-weight: 600; }
+.hr-funnel-name small { display: block; color: var(--hr-text-3); font-weight: 500; font-size: var(--hr-text-11); }
+.hr-funnel-track { height: 10px; border-radius: var(--hr-radius-xs); background: var(--hr-surface-3); overflow: hidden; }
+.hr-funnel-track .hr-bar-fill { display: block; height: 100%; border-radius: var(--hr-radius-xs); }
+.hr-funnel-meta { display: grid; font-size: var(--hr-text-12); color: var(--hr-text-2); line-height: 1.35; }
+.hr-funnel-count { font-size: var(--hr-text-16); font-weight: 600; color: var(--hr-text); }
+.hr-funnel-meta b { color: var(--hr-text); }
+.hr-funnel-meta .loss { color: var(--hr-bad-ink); font-weight: 600; }
+
+/* Хронология */
+.hr-timeline { position: relative; display: grid; padding-left: 22px; }
+.hr-timeline::before { content: ""; position: absolute; left: 6px; top: 8px; bottom: 8px; width: 2px; background: var(--hr-line); }
+.hr-timeline-item { position: relative; padding: 6px 8px 14px; margin-left: -8px; border-radius: var(--hr-radius-s); transition: background-color 140ms ease; }
+.hr-timeline-item::before { content: ""; position: absolute; left: -12px; top: 11px; width: 10px; height: 10px; border-radius: 50%; background: var(--metric-color, var(--hr-accent)); box-shadow: 0 0 0 3px var(--hr-surface); }
+.hr-timeline-date { font-size: var(--hr-text-12); color: var(--hr-text-3); font-weight: 600; }
+.hr-timeline-title { font-weight: 600; font-size: var(--hr-text-13); margin-top: 2px; }
+.hr-timeline-text { color: var(--hr-text-2); font-size: var(--hr-text-12); margin-top: 2px; }
+
+/* Тепловая карта */
+.hr-heatmap .hr-table td { padding: 0; }
+.hr-heatmap .hr-table td:first-child { padding: 0 12px; }
+.hr-heat-cell { display: grid; border: 0; padding: 0; place-items: center; height: 38px; margin: 3px; width: calc(100% - 6px); border-radius: var(--hr-radius-xs); background: var(--h); font-weight: 600; font-size: var(--hr-text-12); color: var(--ink, var(--hr-text)); transition: transform 180ms var(--hr-ease-out), box-shadow 220ms ease; }
+.hr-heat-cell.na { background: transparent; color: var(--hr-text-3); font-weight: 500; }
+.hr-heat-legend { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: var(--hr-text-12); color: var(--hr-text-3); }
+.hr-heat-legend .scale { display: flex; gap: 2px; }
+.hr-heat-legend .scale i { width: 26px; height: 10px; border-radius: 3px; }
+
+/* Двойной ползунок */
+.hr-range { position: relative; height: 30px; }
+.hr-range input { position: absolute; inset: 0; width: 100%; appearance: none; background: none; pointer-events: none; margin: 0; }
+.hr-range input::-webkit-slider-thumb { appearance: none; pointer-events: auto; width: 18px; height: 18px; border-radius: 50%; background: var(--hr-surface); border: 2px solid var(--hr-accent); box-shadow: 0 2px 6px rgb(0 0 0 / .18); cursor: grab; transition: transform 160ms var(--hr-ease-out); }
+.hr-range input::-webkit-slider-thumb:active { transform: scale(1.15); cursor: grabbing; }
+.hr-range input::-moz-range-thumb { pointer-events: auto; width: 14px; height: 14px; border-radius: 50%; background: var(--hr-surface); border: 2px solid var(--hr-accent); cursor: grab; }
+.hr-range-track { position: absolute; left: 0; right: 0; top: 13px; height: 4px; border-radius: 2px; background: var(--hr-surface-3); }
+.hr-range-fill { position: absolute; top: 13px; height: 4px; border-radius: 2px; background: var(--hr-accent); }
+.hr-range-labels { display: flex; justify-content: space-between; font-size: var(--hr-text-12); color: var(--hr-text-2); font-weight: 600; }
+
+/* =========================================================
+   10. Таблица
+   ========================================================= */
+.hr-table-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.hr-table-scroll { overflow: auto; border-radius: var(--hr-radius-s); border: 1px solid var(--hr-line); max-height: 520px; background: var(--hr-surface); }   /* свой фон: на серой подложке (.hr-sub) белой оставалась только закреплённая первая колонка */
+.hr-table-scroll[data-fit] { max-height: none; }   /* короткая таблица показывается целиком, без прокрутки внутри блока; ставит библиотека (до 15 строк) или разметка */
+/* Таблица шире контейнера: закреплённый первый столбец отделяется тенью, когда под него уехали данные,
+   а справа появляется затухание — видно, что таблицу можно прокрутить. Флаги ставит demo.js (bindTableScroll). */
+.hr-table-scroll { container-type: inline-size; overscroll-behavior-x: contain; }
+/* столбцы при прокрутке встают ровно к краю закреплённого столбца, а не обрезаются посередине */
+.hr-table-scroll { scroll-snap-type: x proximity; scroll-padding-inline-start: var(--hr-sticky-w, 0px); }
+.hr-table thead th { scroll-snap-align: start; }
+.hr-table-scroll[data-more-right] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); }
+.hr-table-scroll[data-scrolled] .hr-table :is(thead th:first-child, tbody :is(th, td):first-child) { box-shadow: inset -1px 0 0 var(--hr-line), 12px 0 14px -12px rgb(0 0 0 / .28); }
+:root[data-theme="dark"] .hr-table-scroll[data-scrolled] .hr-table :is(thead th:first-child, tbody :is(th, td):first-child) { box-shadow: inset -1px 0 0 var(--hr-line-strong), 12px 0 16px -12px rgb(0 0 0 / .8); }
+.hr-table :is(thead th, tbody :is(th, td)):first-child { transition: box-shadow 200ms ease, background-color 140ms ease; }
+/* В узком контейнере таблица уплотняется, чтобы прокрутка понадобилась как можно позже */
+@container (max-width: 900px) {
+  .hr-table :is(thead th, tbody :is(td, th)) { padding-left: 9px; padding-right: 9px; }
+  .hr-table tbody :is(th, td):first-child { white-space: normal; min-width: 110px; max-width: max(150px, 46cqw); }   /* до половины ширины блока: при жёстких 150 px длинное название или вопрос рвался на семь строк */
+  .hr-table .hr-mini { display: none; }
+}
+.hr-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--hr-text-13); }
+.hr-table thead th { position: sticky; top: 0; z-index: 2; background: var(--hr-surface-2); text-align: right; padding: 11px 12px; font-size: var(--hr-text-12); font-weight: 600; color: var(--hr-text-2); white-space: nowrap; border-bottom: 1px solid var(--hr-line); }
+.hr-table thead th button { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; color: inherit; border-radius: 4px; }
+.hr-table thead th button::after { content: ""; width: 6px; height: 6px; border-right: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; transform: rotate(45deg) translateY(-2px); opacity: 0; transition: opacity 160ms ease, transform 200ms var(--hr-ease-out); }
+.hr-table thead th[aria-sort] button::after { opacity: 1; }
+.hr-table thead th[aria-sort="ascending"] button::after { transform: rotate(-135deg) translateY(-2px); }
+.hr-table :is(thead th:first-child, tbody :is(th, td):first-child, tfoot :is(th, td):first-child) { text-align: left; position: sticky; left: 0; z-index: 1; background-color: var(--hr-surface); }
+.hr-table thead th:first-child { z-index: 3; background: var(--hr-surface-2); }
+.hr-table tbody :is(td, th) { padding: 10px 12px; text-align: right; border-bottom: 1px solid var(--hr-line); white-space: nowrap; font-weight: 500; }
+.hr-table tbody th { font-weight: 500; }
+/* Единый шрифт таблицы: все значения одного начертания (500), подписи под числом — 400, заголовки — 600.
+   Цвет: точка метрики в заголовке столбца и кликабельные числа цветом метрики; нули приглушены. */
+.hr-table .hr-cell-sub { font-weight: 400; margin-top: 2px; }
+.hr-th-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--metric-color, var(--hr-color-1)); flex: none; }
+.hr-table [data-metric-surface="neutral"].is-zero { color: var(--hr-text-3); }
+.hr-table tbody tr:last-child > * { border-bottom: 0; }
+.hr-cell-sub { display: block; color: var(--hr-text-3); font-size: var(--hr-text-11); font-weight: 500; }
+.hr-table [data-metric-surface="neutral"] { font-weight: inherit; color: var(--metric-ink, var(--hr-text)); padding: 3px 7px; margin: -3px -7px; border-radius: var(--hr-radius-xs); transition: background-color 140ms ease, color 140ms ease, transform 160ms var(--hr-ease-out); }
+.hr-table [data-metric-surface="neutral"]:active { transform: scale(.95); }
+.hr-mini { display: inline-block; vertical-align: middle; width: 54px; height: 5px; border-radius: 3px; background: var(--hr-surface-3); margin-left: 8px; overflow: hidden; }
+.hr-mini i { display: block; height: 100%; border-radius: 3px; background: var(--metric-color, var(--hr-accent)); }
+.hr-delta-up { color: var(--hr-good-ink); } .hr-delta-down { color: var(--hr-bad-ink); }
+
+/* Порядок цветов */
+.hr-palette { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+.hr-swatch { display: grid; gap: 6px; font-size: var(--hr-text-12); color: var(--hr-text-2); }
+.hr-swatch i { height: 44px; border-radius: var(--hr-radius-s); background: var(--c); display: grid; place-items: center; color: var(--on, var(--hr-on-fill)); font-style: normal; font-weight: 700; font-size: var(--hr-text-14); }
+.hr-swatch b { color: var(--hr-text); font-weight: 600; }
+.hr-swatch i[data-text] { justify-content: start; padding: 0 12px; background: var(--hr-surface-2); color: var(--c); font-size: var(--hr-text-16); font-weight: 600; white-space: nowrap; overflow: hidden; border: 1px solid var(--hr-line); }
+
+
+/* ---------- Виды таблиц: содержимое ячеек поверх общей .hr-table ---------- */
+.hr-table-guide { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.hr-table-guide > div { display: grid; gap: 4px; padding: 12px 14px; border-radius: var(--hr-radius-m); background: var(--hr-surface-2); font-size: var(--hr-text-12); color: var(--hr-text-2); }
+.hr-table-guide b { font-size: var(--hr-text-13); color: var(--hr-text); font-weight: 600; }
+.hr-th-sub { display: block; margin-top: 2px; font-size: var(--hr-text-11); font-weight: 500; color: var(--hr-text-3); }
+.hr-table thead th { vertical-align: bottom; }
+
+
+/* Простая таблица: зебра + перекрестье строки и столбца */
+.hr-table-plain tbody :is(td, th) { font-weight: 400; color: var(--hr-text); }
+.hr-table-plain tbody th { font-weight: 500; }
+.hr-table-plain tbody tr:nth-child(even) > * { background-color: color-mix(in srgb, var(--hr-text) 4.5%, var(--hr-surface)); }   /* только цвет: подсветка столбца лежит в background-image и не должна сбрасываться через строку */
+.hr-table-plain tbody tr > * { border-bottom-color: transparent; }
+.hr-table-plain .is-col { background-image: linear-gradient(color-mix(in srgb, var(--hr-accent) 6%, transparent), color-mix(in srgb, var(--hr-accent) 6%, transparent)); }
+.hr-table-plain thead th.is-col { color: var(--hr-text); }
+@media (hover: hover) and (pointer: fine) {
+  .hr-table-plain tbody tr:hover > * { background-color: color-mix(in srgb, var(--hr-accent) 6%, var(--hr-surface)); }
+  .hr-table-plain tbody tr:hover > .is-col { background-color: color-mix(in srgb, var(--hr-accent) 14%, var(--hr-surface)); background-image: none; font-weight: 600; }
+}
+
+/* Полосы с ориентиром: число · полоса с чертой медианы · «из скольких» */
+.hr-table-bullets tbody td { min-width: 150px; }
+.hr-bullet { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 3px 10px; text-align: left; border-radius: var(--hr-radius-s); padding: 2px 4px; margin: -2px -4px; transition: background-color 140ms ease; }
+.hr-bullet b { font-weight: 600; font-size: var(--hr-text-13); min-width: 46px; }
+.hr-bullet[data-tone="good"] b { color: var(--hr-good-ink); }
+.hr-bullet[data-tone="bad"] b { color: var(--hr-bad-ink); }
+.hr-bullet small { grid-column: 2; font-size: var(--hr-text-11); color: var(--hr-text-3); margin-top: -1px; }
+.hr-bullet-track { position: relative; height: 6px; border-radius: 3px; background: var(--hr-surface-3); }
+.hr-bullet-track i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--metric-color, var(--hr-color-1)); }
+.hr-bullet-track s { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--hr-text-2); }
+
+/* Отклонение от медианы: центр — медиана */
+.hr-diverge-head { text-align: center !important; }
+.hr-diverge-head { display: table-cell; }
+.hr-diverge-head span { font-weight: 500; color: var(--hr-text-3); font-size: var(--hr-text-11); }
+.hr-diverge-head b { display: inline-block; margin: 0 10px; font-weight: 600; color: var(--hr-text-2); }
+.hr-diverge-cell { width: 46%; min-width: 140px; }
+.hr-diverge { position: relative; height: 14px; }
+.hr-diverge::before { content: ""; position: absolute; left: 50%; top: -6px; bottom: -6px; width: 1px; background: var(--hr-line-strong); }
+.hr-diverge i { position: absolute; top: 2px; bottom: 2px; border-radius: 4px; background: var(--hr-color-other); transition: filter 200ms ease; }
+.hr-diverge[data-tone="bad"] i { background: var(--hr-sign-neg); }
+.hr-diverge[data-tone="good"] i { background: var(--hr-sign-pos); }
+.hr-delta-chip { white-space: nowrap; display: inline-flex; padding: 2px 7px; border-radius: var(--hr-radius-xs); font-size: var(--hr-text-12); font-weight: 600; background: var(--hr-surface-3); color: var(--hr-text-2); }
+.hr-delta-chip[data-tone="good"] { background: var(--hr-good-bg); color: var(--hr-good-ink); }
+.hr-delta-chip[data-tone="bad"] { background: var(--hr-bad-bg); color: var(--hr-bad-ink); }
+
+/* Тренд в строке */
+.hr-spark-cell { text-align: left !important; padding-top: 4px !important; padding-bottom: 4px !important; }
+.hr-spark-row { display: block; overflow: visible; }
+.hr-spark-row path { fill: none; stroke: color-mix(in srgb, var(--metric-color, var(--hr-color-1)) var(--hr-line-mix), var(--hr-text)); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.hr-spark-row circle { fill: var(--metric-color, var(--hr-color-1)); stroke: var(--hr-surface); stroke-width: 2; }
+
+/* Структура в строке */
+.hr-share-cell { width: 60%; min-width: 220px; }
+.hr-share { display: flex; gap: 2px; height: 12px; border-radius: 4px; overflow: hidden; transition: filter 200ms ease; }
+.hr-share i { min-width: 3px; }
+@media (hover: hover) and (pointer: fine) {
+  .hr-bullet:hover, .hr-spark-cell:hover .hr-spark-row, .hr-share:hover, .hr-diverge:hover i { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--hr-accent) 35%, transparent)); }
+  .hr-bullet:hover { background: var(--hr-hover); filter: none; }
+}
+
+/* Пустое состояние */
+.hr-empty { display: grid; place-items: center; text-align: center; gap: 8px; padding: 36px 20px; border-radius: var(--hr-radius-s); border: 1px dashed var(--hr-line-strong); color: var(--hr-text-2); font-size: var(--hr-text-13); }
+.hr-empty b { color: var(--hr-text); font-size: var(--hr-text-14); }
+.hr-empty p { max-width: 44ch; }
+
+/* =========================================================
+   11. Оверлеи: детализация, методика, уведомление
+   ========================================================= */
+dialog.hr-drawer { position: fixed; inset: 10px 10px 10px auto; width: min(var(--hr-drawer-width, 480px), calc(100% - 20px)); height: auto; max-height: none; max-width: none; margin: 0; padding: 0; display: flex; flex-direction: column;
+  border-radius: var(--hr-radius-l); overflow: hidden; color: var(--hr-text); background: var(--hr-glass-strong); border: 1px solid var(--hr-glass-edge);
+  -webkit-backdrop-filter: var(--hr-glass-blur); backdrop-filter: var(--hr-glass-blur); box-shadow: var(--hr-glass-shine), var(--hr-shadow-pop);
+  transform: translateX(calc(100% + 24px)); transition: transform 260ms var(--hr-ease-drawer), overlay 260ms allow-discrete, display 260ms allow-discrete; }
+dialog.hr-drawer:not([open]) { display: none; }
+dialog.hr-drawer[open] { transform: none; transition-duration: 440ms; }  /* вход 440 мс, выход 260 мс */
+@starting-style { dialog.hr-drawer[open] { transform: translateX(calc(100% + 24px)); } }
+dialog.hr-drawer[data-side="left"] { inset: 10px auto 10px 10px; transform: translateX(calc(-100% - 24px)); }
+dialog.hr-drawer[data-side="left"][open] { transform: none; }
+@starting-style { dialog.hr-drawer[data-side="left"][open] { transform: translateX(calc(-100% - 24px)); } }
+dialog.hr-drawer::backdrop { background: var(--hr-scrim); -webkit-backdrop-filter: var(--hr-scrim-blur); backdrop-filter: var(--hr-scrim-blur); opacity: 0; transition: opacity 300ms ease, overlay 300ms allow-discrete, display 300ms allow-discrete; }
+dialog.hr-drawer[open]::backdrop { opacity: 1; }
+@starting-style { dialog.hr-drawer[open]::backdrop { opacity: 0; } }
+.hr-drawer-head { display: flex; align-items: flex-start; gap: 12px; padding: 20px 20px 16px 24px; }
+.hr-drawer-head > div { min-width: 0; flex: 1; }
+.hr-drawer-head .hr-section-title { font-size: 22px; letter-spacing: -0.02em; }
+.hr-drawer-head .hr-muted { margin-top: 4px; font-size: var(--hr-text-13); }
+.hr-drawer-head form { flex: none; }
+.hr-drawer-back { margin: 0 0 10px; padding: 4px 10px 4px 8px; border-radius: var(--hr-radius-pill); background: var(--hr-hover); color: var(--hr-text-2); font-size: var(--hr-text-12); }
+.hr-drawer-back::before { content: ""; width: 6px; height: 6px; border: 0; border-left: 1.8px solid currentColor; border-bottom: 1.8px solid currentColor; border-radius: 0; transform: rotate(45deg); margin-right: 2px; }
+.hr-drawer-body { flex: 1; overflow: auto; padding: 0 24px 24px; }
+.hr-drawer-body .hr-table-tools { position: sticky; top: 0; z-index: 2; margin: 0 -24px 6px; padding: 4px 24px 12px; background: linear-gradient(var(--hr-glass-strong) 70%, transparent); }
+.hr-person { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 14px; width: 100%; padding: 10px 10px; border-radius: var(--hr-radius-m); text-align: left; transition: background-color 140ms ease, transform 160ms var(--hr-ease-out); }
+.hr-person + .hr-person { margin-top: 2px; }
+.hr-person:active { transform: scale(.985); }
+.hr-avatar { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; font-size: var(--hr-text-12); background: var(--hr-accent-soft); color: var(--hr-accent-ink); }
+.hr-person b { display: block; font-size: var(--hr-text-14); font-weight: 600; line-height: 1.3; }
+.hr-person small { display: block; margin-top: 2px; color: var(--hr-text-3); font-size: var(--hr-text-12); }
+.hr-pager { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; font-size: var(--hr-text-12); color: var(--hr-text-3); }
+
+dialog.hr-dialog { width: min(var(--hr-dialog-width, 520px), calc(100% - 32px)); padding: 26px 28px 26px; border: 1px solid var(--hr-glass-edge); border-radius: var(--hr-radius-l); background: var(--hr-surface); color: var(--hr-text); box-shadow: var(--hr-shadow-pop);
+  opacity: 0; transform: translateY(8px) scale(.98); transition: opacity 150ms var(--hr-ease-out), transform 150ms var(--hr-ease-out), overlay 150ms allow-discrete, display 150ms allow-discrete; }
+dialog.hr-dialog[open] { opacity: 1; transform: none; transition-duration: 240ms; }  /* вход 240 мс, выход 150 мс */
+@starting-style { dialog.hr-dialog[open] { opacity: 0; transform: translateY(8px) scale(.98); } }
+dialog.hr-dialog::backdrop { background: var(--hr-scrim); -webkit-backdrop-filter: var(--hr-scrim-blur); backdrop-filter: var(--hr-scrim-blur); }
+dialog.hr-dialog[data-eyebrow]::before { content: attr(data-eyebrow); display: block; margin-bottom: 6px; color: var(--hr-accent-ink); font-size: var(--hr-text-12); font-weight: 600; }
+dialog.hr-dialog h2 { font-weight: 600; font-size: 22px; letter-spacing: -0.02em; line-height: 1.2; margin: 0 44px 12px 0; text-wrap: balance; }
+dialog.hr-dialog p { margin: 0 0 16px; color: var(--hr-text-2); font-size: 15px; line-height: 1.6; text-wrap: pretty; }
+dialog.hr-dialog form { position: absolute; top: 18px; right: 18px; }
+.hr-example { padding: 14px 16px; border-radius: var(--hr-radius-m); background: var(--hr-surface-2); border: 1px solid var(--hr-line); font-size: 14px; line-height: 1.55; text-wrap: pretty; }
+.hr-example::before { content: "Пример"; display: block; margin-bottom: 4px; color: var(--hr-text-3); font-size: var(--hr-text-12); font-weight: 600; }
+
+.hr-toast { position: fixed; z-index: 80; left: 50%; bottom: 24px; padding: 11px 16px; border-radius: var(--hr-radius-pill); background: var(--hr-text); color: var(--hr-surface); font-weight: 600; font-size: var(--hr-text-13);
+  box-shadow: 0 16px 40px -12px rgb(0 0 0 / .4); opacity: 0; transform: translate(-50%, calc(100% + 40px)); transition: transform 200ms var(--hr-ease-out), opacity 160ms ease; pointer-events: none; }
+.hr-toast.on { opacity: 1; transform: translate(-50%, 0); transition: transform 360ms var(--hr-ease-drawer), opacity 200ms ease; }  /* вход 360 мс, выход 200 мс */
+
+/* =========================================================
+   12. Наведение — только для мыши
+   ========================================================= */
+@media (hover: hover) and (pointer: fine) {
+  :is(.hr-button:not([data-variant="primary"]), .hr-control:not([aria-pressed]), .hr-reset, .hr-icon-button, .hr-dropdown:not(.is-set) > summary, .hr-select):hover { border-color: var(--hr-line-strong); background-color: color-mix(in srgb, var(--hr-seg-track), var(--hr-text) 6%); }
+  .hr-button[data-variant="primary"]:hover { background: color-mix(in srgb, var(--hr-accent), #000 10%); }
+  .hr-dropdown.is-set > summary:hover { background: color-mix(in srgb, var(--hr-accent-soft), var(--hr-accent) 6%); }
+  .hr-help-link:hover { background: var(--hr-accent-soft); }
+  :is(.hr-period, .hr-control[aria-pressed], .hr-tab):not([aria-pressed="true"]):not([aria-selected="true"]):not(:disabled):hover { color: var(--hr-text); }
+  .hr-org-option:hover, .hr-dropdown-option:hover { background: var(--hr-hover); }
+  .hr-org-option:has(input:checked):hover { background: color-mix(in srgb, var(--hr-accent-soft), var(--hr-accent) 5%); }
+  .hr-kpi[data-hr-detail]:hover { transform: translateY(-2px); box-shadow: var(--hr-shadow-lift); border-color: var(--hr-line-strong); }
+  .hr-kpi[data-hr-detail]:hover .area { opacity: .2; }
+  .hr-kpi[data-hr-detail]:hover:active { transform: translateY(-1px) scale(.985); }
+  .hr-bar-row:is(button, a, [tabindex]):hover, .hr-person:hover, .hr-timeline-item[tabindex]:hover, button.hr-series:hover { background: var(--hr-hover); }
+  .hr-bar-row:is(button, a, [tabindex]):hover .hr-bar-fill, .hr-pyramid-side .hr-bar-fill:hover, .hr-stack100 > :hover { filter: drop-shadow(0 0 3px var(--glow)); }
+  .hr-heat-cell:not(.na):hover { transform: scale(1.04); box-shadow: 0 0 0 2px var(--hr-surface), 0 0 0 3px var(--hr-heat-4); position: relative; z-index: 1; }
+  .hr-table tbody tr:hover > * { background: var(--hr-surface-2); }
+  .hr-table [data-metric-surface="neutral"]:hover { background: color-mix(in srgb, var(--metric-color, var(--hr-accent)) 16%, transparent); color: var(--metric-ink, var(--hr-accent-ink)); }
+}
+
+/* =========================================================
+   13. Адаптив и доступность
+   ========================================================= */
+@media (max-width: 1240px) { .hr-kpi-grid:has(> .hr-kpi[data-size]) { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hr-donut-list[data-columns="2"] { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 980px) {
+  .hr-layout:not([data-sidebar="none"]) { grid-template-columns: minmax(0, 1fr); }   /* тот же селектор, что у основной раскладки, иначе на узком экране колонки не складываются */
+  .hr-sidebar { position: static; max-height: none; }
+  .hr-grid-2 { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .hr-page { padding: 8px 10px 60px; }
+  .hr-hero-tools { margin-left: 0; padding-top: 0; justify-content: flex-start; }
+  .hr-search input { width: 100%; }
+  .hr-search { flex: 1 1 100%; }
+  .hr-panel { padding: 16px 14px 18px; }
+  .hr-kpi-grid:has(> .hr-kpi[data-size]) { grid-template-columns: minmax(0, 1fr); }
+  .hr-kpi[data-size] { grid-column: auto; grid-row: auto; }
+  .hr-kpi[data-size="hero"] .hr-kpi-value { font-size: 46px; }
+  .hr-kpi[data-size="hero"] .hr-spark { height: 110px; }
+  .hr-donut-wrap { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .hr-donut-list { justify-self: stretch; }
+  .hr-waterfall .hr-bar-row { grid-template-columns: 96px minmax(0, 1fr) 64px; gap: 8px; }
+  .hr-funnel .hr-bar-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+}
+@media (pointer: coarse) { :root { --hr-control-h: 44px; } .hr-org-option { padding: 10px 6px; } }
+@media (prefers-reduced-motion: reduce) {
+  /* меньше движения, а не ноль: перемещения и масштаб мгновенные, цвет и прозрачность остаются плавными */
+  .hr-dashboard :is(.hr-seg-thumb, dialog, .hr-toast, .hr-kpi, .hr-donut path, .hr-heat-cell, .hr-dropdown-menu, .hr-tooltip, button, summary), .hr-dashboard *::before, .hr-dashboard *::after { transition-duration: 1ms !important; animation-duration: 1ms !important; }
+  .hr-dashboard :is(button, summary, .hr-kpi):active { transform: none !important; }
+  .hr-kpi[data-hr-detail]:hover { transform: none; }
+}
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+/* =========================================================
+   14. Библиотека: общие состояния графиков и новые компоненты
+   ========================================================= */
+/* Выбранный период на графике и текущая строка таблицы */
+.hr-chart .selband { fill: var(--hr-accent-soft); pointer-events: none; }
+.hr-chart .selline { stroke: var(--hr-accent); stroke-width: 1.5; pointer-events: none; }
+.hr-chart .axis .is-selected { fill: var(--hr-accent-ink); font-weight: 700; }
+.hr-table tbody tr[aria-current="true"] > * { background: var(--hr-accent-soft); }
+.hr-table-plain tbody tr[aria-current="true"] > * { background-color: var(--hr-accent-soft); }
+.hr-table thead th[aria-current="true"] { color: var(--hr-accent-ink); }
+/* выбранный период в тепловой карте: мягкая подложка под столбцом и акцентный заголовок, без обводки ячеек */
+.hr-heatmap .hr-table :is(td:has(> [aria-current="true"]), thead th[aria-current="true"]) { background: var(--hr-accent-soft); }
+
+/* Неполный период: подпись под осью, штриховка и пунктир на столбцах и линиях */
+.hr-chart .axis .partial-tag { fill: var(--hr-text-2); font-size: 10px; font-weight: 600; }
+.hr-chart .mark.partial { stroke-width: 1.5; stroke-dasharray: 4 3; }
+/* неполный период — не предупреждение, а нейтральная пометка: серый текст и пунктир, без жёлтого */
+.hr-badge[data-tone="partial"] { background: transparent; color: var(--hr-text); border: 1px dashed var(--hr-text-3); }
+
+/* Фокус на области ввода графика */
+.hr-chart .hit { fill: transparent; outline: none; }
+.hr-chart .hit:focus-visible { stroke: var(--hr-accent); stroke-width: 2; stroke-dasharray: 2 3; rx: 8; }
+.hr-chart .mark:focus-visible { outline: none; stroke: var(--hr-accent); stroke-width: 2; }
+.hr-chart .mark.dim { opacity: .28; }
+.hr-chart .zero-label { fill: var(--hr-text-3); }
+.hr-chart .mark.neg { }
+
+/* Пустое состояние графика занимает высоту поля, чтобы страница не прыгала */
+.hr-empty { align-content: center; }
+.hr-chart > .hr-empty { min-height: var(--hr-empty-h, var(--hr-chart-h-s)); }
+.hr-empty[data-compact] { padding: 16px; min-height: 0; }
+
+/* Колонка-подпись и итог в столбцах */
+.hr-chart .lbl-neg { fill: var(--hr-bad-ink); }
+
+/* Таблицы-списки: подпись значения справа */
+.hr-hbars .hr-bar-row:not(:is(button, a, [tabindex])) { cursor: default; }
+.hr-hbar-track .hr-bar-fill.partial { background: repeating-linear-gradient(135deg, var(--c) 0 4px, color-mix(in srgb, var(--c) 35%, transparent) 4px 8px); }
+
+/* Диапазон: подпись под ползунком */
+.hr-range-labels { margin-top: 2px; }
+
+/* Таймлайн: цвет точки берётся из --c */
+.hr-timeline-item::before { background: var(--c, var(--metric-color, var(--hr-accent))); }
+
+/* Раскладка без сайдбара: просто <main class="hr-main"> без .hr-layout */
+.hr-page[data-width="narrow"] { max-width: 960px; }
+
+/* Список ключей-значений в подсказках и карточках */
+.hr-kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; font-size: var(--hr-text-13); }
+.hr-kv dt { color: var(--hr-text-2); } .hr-kv dd { margin: 0; text-align: right; font-weight: 600; }
+
+/* Каталог кнопок и образцов */
+.hr-catalog { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--hr-space-5) var(--hr-space-4); }
+.hr-catalog > div { display: grid; gap: 10px; align-content: start; justify-items: start; }
+.hr-catalog .hr-stage { min-height: 40px; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; max-width: 100%; }
+.hr-catalog .hr-name { font-size: var(--hr-text-13); font-weight: 600; }
+.hr-catalog code, .hr-code { display: block; font-size: 11.5px; color: var(--hr-text-3); font-weight: 500; font-family: ui-monospace, Menlo, monospace; margin-top: 2px; }
+.hr-code { background: var(--hr-surface-2); border-radius: var(--hr-radius-s); padding: 10px 12px; white-space: pre-wrap; overflow-x: auto; color: var(--hr-text-2); font-size: 12px; line-height: 1.5; }
+
+/* Кнопка темы закреплена в правом верхнем углу окна и остаётся на месте при прокрутке.
+   Лента вкладок уступает ей место, чтобы на узком экране они не накладывались. */
+.hr-dashboard [data-hr-theme-toggle] { position: fixed; top: 12px; right: max(16px, env(safe-area-inset-right)); z-index: 60;
+  background: var(--hr-glass-strong); border-color: var(--hr-glass-edge); -webkit-backdrop-filter: var(--hr-glass-blur); backdrop-filter: var(--hr-glass-blur); box-shadow: var(--hr-glass-shine), var(--hr-shadow); }
+.hr-dashboard:has([data-hr-theme-toggle]) .hr-tabs:not([data-static]) { max-width: calc(100% - var(--hr-control-h) - 12px); }
+@media (min-width: 1620px) { .hr-dashboard:has([data-hr-theme-toggle]) .hr-tabs { max-width: 100%; } }
+/* закреплённая полоса оставляет справа место под кнопку темы: прилипнув, она встаёт на ту же высоту */
+.hr-dashboard:has([data-hr-theme-toggle]) .hr-bar { padding-right: calc(var(--hr-control-h) + 12px); }
+.hr-dashboard:has([data-hr-theme-toggle]) .hr-bar > .hr-tabs { max-width: 100%; }
+@media (min-width: 1620px) { .hr-dashboard:has([data-hr-theme-toggle]) .hr-bar { padding-right: 0; } }
+@media (max-width: 640px) { .hr-dashboard [data-hr-theme-toggle] { right: 10px; top: 8px; } .hr-dashboard:has([data-hr-theme-toggle]) .hr-tabs { top: 8px; } }
+
+/* =========================================================
+   15. Навигация по разделам: верхняя и боковая в одном стиле
+   Обе — .hr-tabs с кнопками .hr-tab. Боковая: aria-orientation="vertical".
+   Класс в селекторах повторён трижды, чтобы правило было весомее общего правила сегментов из раздела 5.
+   ========================================================= */
+.hr-tabs.hr-tabs.hr-tabs[aria-orientation="vertical"] { position: relative; top: auto; display: flex; flex-direction: column; align-items: stretch; gap: 2px; width: 100%; max-width: none; overflow: visible; border-radius: var(--hr-radius-m); }
+.hr-tabs.hr-tabs.hr-tabs[aria-orientation="vertical"] > .hr-tab { justify-content: flex-start; gap: 8px; height: calc(var(--hr-control-h) + 2px); border-radius: calc(var(--hr-radius-m) - 4px); }
+.hr-tabs.hr-tabs.hr-tabs[aria-orientation="vertical"] > .hr-tab .hr-badge { margin-left: auto; }
+.hr-tabs.hr-tabs.hr-tabs[aria-orientation="vertical"] > .hr-seg-thumb { top: 0; bottom: auto; left: 3px; right: 3px; border-radius: calc(var(--hr-radius-m) - 4px); transition: transform 240ms var(--hr-ease-out), height 240ms var(--hr-ease-out); }
+.hr-tab svg { width: 16px; height: 16px; flex: none; }
+.hr-dashboard:has([data-hr-theme-toggle]) .hr-tabs.hr-tabs.hr-tabs[aria-orientation="vertical"] { max-width: none; }
+/* Вложенные вкладки внутри панели не прилипают к верху окна */
+.hr-tabs[data-static] { position: relative; top: auto; }
+
+/* =========================================================
+   16. Фильтры: дерево, чипы выбранного, тумблер, радио
+   ========================================================= */
+.hr-tree { display: grid; gap: 1px; margin: 0 -4px; max-height: 320px; overflow: auto; scrollbar-width: thin; }
+.hr-tree-row { display: grid; grid-template-columns: 22px minmax(0, 1fr); align-items: center; }
+.hr-tree-toggle { width: 22px; height: 22px; display: grid; place-items: center; border-radius: var(--hr-radius-xs); }
+button.hr-tree-toggle::before { content: ""; width: 6px; height: 6px; border-right: 1.8px solid var(--hr-text-3); border-bottom: 1.8px solid var(--hr-text-3); transform: rotate(-45deg); transition: transform 200ms var(--hr-ease-out); }
+button.hr-tree-toggle[aria-expanded="true"]::before { transform: rotate(45deg); }
+.hr-tree-children { display: grid; gap: 1px; margin-left: 10px; padding-left: 6px; border-left: 1px solid var(--hr-line); }
+.hr-tree .hr-org-option { padding: 6px; min-width: 0; }
+.hr-tree .hr-org-option > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hr-tree > .hr-tree-node > .hr-tree-row .hr-org-option { font-weight: 600; }
+
+.hr-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.hr-chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 6px 0 11px; border-radius: var(--hr-radius-pill); background: var(--hr-accent-soft); color: var(--hr-accent-ink); font-size: var(--hr-text-12); font-weight: 600; white-space: nowrap; transition: transform 160ms var(--hr-ease-out), background-color 160ms ease; }
+.hr-chip::after { content: "×"; display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; font-size: 14px; line-height: 1; font-weight: 500; }
+.hr-chip:active { transform: scale(.97); }
+span.hr-chip { padding-right: 11px; } span.hr-chip::after { display: none; }
+
+.hr-switch { display: inline-flex; align-items: center; gap: 10px; font-size: var(--hr-text-13); cursor: pointer; }
+.hr-dashboard input[type="checkbox"][role="switch"] { width: 34px; height: 20px; margin: 0; border-radius: var(--hr-radius-pill); border: 0; background: var(--hr-line-strong); place-items: center start; padding: 0 2px; transition: background-color 160ms ease; }
+.hr-dashboard input[type="checkbox"][role="switch"]::after { content: ""; width: 16px; height: 16px; border: 0; border-radius: 50%; background: var(--hr-surface); transform: none; box-shadow: var(--hr-shadow); transition: transform 200ms var(--hr-ease-out); }
+.hr-dashboard input[type="checkbox"][role="switch"]:checked { background: var(--hr-accent); }
+.hr-dashboard input[type="checkbox"][role="switch"]:checked::after { transform: translateX(14px); }
+.hr-dashboard input[type="checkbox"][role="switch"]:active { transform: none; }
+.hr-dashboard input[type="radio"] { appearance: none; flex: none; width: 17px; height: 17px; margin: 0; border-radius: 50%; border: 1.5px solid var(--hr-line-strong); background: var(--hr-surface); cursor: pointer; transition: border-color 140ms ease, box-shadow 140ms ease, transform 160ms var(--hr-ease-out); }
+.hr-dashboard input[type="radio"]:checked { border-color: var(--hr-accent); box-shadow: inset 0 0 0 3.5px var(--hr-surface), inset 0 0 0 9px var(--hr-accent); }
+.hr-dashboard input[type="radio"]:active { transform: scale(.88); }
+.hr-dropdown-menu > .hr-org-search { margin-bottom: 4px; }
+.hr-field { display: grid; gap: 6px; align-content: start; justify-items: start; }
+.hr-field-label { font-size: var(--hr-text-12); font-weight: 600; color: var(--hr-text-3); }
+
+/* =========================================================
+   17. KPI: дополнительные виды карточки
+   ========================================================= */
+.hr-kpi[data-size="compact"] { min-height: 0; flex-direction: row; align-items: center; gap: 12px; padding: 12px 16px; }
+.hr-kpi[data-size="compact"] .hr-kpi-value { margin: 0 0 0 auto; font-size: var(--hr-text-20); }
+.hr-kpi[data-size="compact"] .hr-kpi-deltas { margin: 0; }
+.hr-kpi-grid:has(> .hr-kpi[data-size="compact"]) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.hr-kpi-grid > .hr-kpi[data-size="compact"] { grid-column: auto; flex-basis: 260px; }
+.hr-kpi[data-tone="good"] .hr-kpi-value { color: var(--hr-good-ink); }
+.hr-kpi[data-tone="bad"] .hr-kpi-value { color: var(--hr-bad-ink); }
+.hr-kpi[data-tone="warn"] .hr-kpi-value { color: var(--hr-warn-ink); }
+.hr-kpi[data-empty] .hr-kpi-value { color: var(--hr-text-3); }
+.hr-kpi-progress { display: grid; gap: 6px; margin-top: 14px; }
+.hr-kpi-progress .hr-bullet-track { height: 8px; border-radius: 4px; }
+.hr-kpi-progress .hr-bullet-track i { border-radius: 4px; }
+.hr-kpi-progress > span:last-child { display: flex; justify-content: space-between; font-size: var(--hr-text-12); color: var(--hr-text-3); }
+.hr-kpi-split { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.hr-kpi-split > div { display: flex; flex-direction: column; min-width: 0; }
+.hr-kpi-compare { display: flex; align-items: baseline; gap: 8px; margin-top: 8px; }
+.hr-kpi-compare .hr-kpi-value { margin: 0; }
+.hr-kpi-compare small { color: var(--hr-text-3); font-size: var(--hr-text-13); }
+.hr-kpi .hr-kpi-label .hr-badge { margin-left: auto; }
+
+/* =========================================================
+   18. Диаграммы: кольца, шкала, точки, гантели, плитки
+   ========================================================= */
+.hr-rings circle, .hr-ring-mini circle { fill: none; stroke-linecap: round; transform: rotate(-90deg); transform-origin: center; transform-box: view-box; }
+.hr-rings circle { transition: opacity 120ms ease; }
+:is(.hr-rings, .hr-ring-mini, .hr-gauge) .track { stroke: var(--hr-surface-3); }
+.hr-rings .mark.on { filter: none; }
+.hr-ring-mini { position: relative; display: inline-grid; place-items: center; flex: none; }
+.hr-ring-mini svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hr-ring-mini b { font-size: var(--hr-text-12); font-weight: 600; }
+.hr-gauge { position: relative; width: min(260px, 100%); margin: 0 auto; }
+.hr-gauge svg { display: block; width: 100%; height: auto; overflow: visible; }
+.hr-gauge path { fill: none; stroke-width: 14; stroke-linecap: round; }
+.hr-gauge .target { stroke: var(--hr-text); stroke-width: 3; }
+.hr-gauge-center { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; }
+.hr-gauge-center b { display: block; font-size: var(--hr-text-28); font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; }
+.hr-gauge-center span { color: var(--hr-text-3); font-size: var(--hr-text-12); }
+.hr-chart .dot { stroke: var(--hr-surface); stroke-width: 1.5; fill-opacity: .82; cursor: default; }
+.hr-chart .dot.on { fill-opacity: 1; }
+.hr-chart .refline { stroke: var(--hr-text-3); stroke-width: 1; stroke-dasharray: 4 4; }
+.hr-chart .axis .axis-title { fill: var(--hr-text-2); font-weight: 600; }
+.hr-chart .overlay-pt { stroke: var(--hr-surface); stroke-width: 2; }
+.hr-dumbbell { display: grid; gap: 2px; }
+.hr-dumbbell .hr-bar-row { grid-template-columns: 110px minmax(0, 1fr) 92px; align-items: center; gap: 12px; }
+.hr-dumbbell-track { position: relative; height: 18px; }
+.hr-dumbbell-track::before { content: ""; position: absolute; left: 0; right: 0; top: 8px; height: 2px; border-radius: 1px; background: var(--hr-surface-3); }
+.hr-dumbbell-track .link { position: absolute; top: 7px; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--c) 45%, transparent); }
+.hr-dumbbell-track .dot { position: absolute; top: 3px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px var(--hr-surface); }
+.hr-dumbbell-track .dot.from { background: var(--hr-color-muted); }
+.hr-treemap { position: relative; border-radius: var(--hr-radius-s); overflow: hidden; }
+.hr-treemap > * { position: absolute; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 10px; overflow: hidden; text-align: left; font-size: var(--hr-text-12); font-weight: 600; color: var(--on, var(--hr-on-fill)); box-shadow: inset 0 0 0 1px var(--hr-surface); transition: filter 160ms ease; }
+.hr-treemap small { font-weight: 500; opacity: .82; }
+.hr-treemap > * > span, .hr-treemap small { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (hover: hover) and (pointer: fine) { .hr-treemap > :hover { filter: brightness(1.06); } .hr-chip:hover { background: color-mix(in srgb, var(--hr-accent-soft), var(--hr-accent) 8%); } }
+@media (max-width: 640px) { .hr-dumbbell .hr-bar-row { grid-template-columns: 84px minmax(0, 1fr) 76px; gap: 8px; } }
+
+/* =========================================================
+   19. Детализация: широкая панель, плотная таблица, карточка объекта
+   Панель и переходы между экранами ведёт HRUI.detail (hr-ui.js).
+   ========================================================= */
+dialog.hr-drawer[data-size="wide"] { --hr-drawer-width: 980px; }
+dialog.hr-drawer[data-size="full"] { --hr-drawer-width: 1320px; }
+.hr-drawer-head .hr-eyebrow { font-size: var(--hr-text-12); margin-bottom: 2px; }
+.hr-drawer-head .hr-section-title { overflow-wrap: anywhere; text-wrap: balance; outline: none; box-shadow: none; }
+.hr-drawer-head > .hr-drawer-nav { display: flex; align-items: center; gap: 8px; flex: none; }
+.hr-drawer-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin-bottom: 8px; font-size: var(--hr-text-12); color: var(--hr-text-3); }
+.hr-drawer-crumbs .hr-help-link { font-size: var(--hr-text-12); max-width: 28ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; }
+.hr-drawer-crumbs .hr-help-link::before { display: none; }
+.hr-drawer-body { overflow-wrap: break-word; overscroll-behavior: contain; }
+.hr-drawer-body > :first-child { margin-top: 0; }
+
+/* Ссылка на объект: открывает его карточку следующим экраном */
+.hr-link { display: inline-flex; align-items: baseline; gap: 6px; max-width: 100%; padding: 2px 6px; margin: -2px -6px; border-radius: var(--hr-radius-xs); color: var(--hr-accent-ink); font-weight: 600; text-align: left; overflow-wrap: break-word; transition: background-color 140ms ease, transform 160ms var(--hr-ease-out); }
+.hr-link::after { content: "→"; flex: none; font-weight: 500; }
+.hr-link:active { transform: scale(.97); }
+
+/* Плотная таблица детализации: текст слева, строки в несколько строк, длинные значения переносятся */
+.hr-table-detail :is(thead th, tbody :is(td, th)) { text-align: left; white-space: normal; vertical-align: top; overflow-wrap: break-word; max-width: 380px; }
+.hr-table-detail tbody :is(td, th) { padding: 12px; min-width: 110px; font-weight: 400; line-height: 1.4; }
+.hr-table-detail thead th.hr-num { text-align: right; }
+.hr-table-detail :is(td, th).hr-num { text-align: right; white-space: nowrap; min-width: 0; }
+.hr-table-detail tbody tr:hover > * { background: transparent; }
+.hr-table-detail tbody :is(th, td):first-child { background: var(--hr-surface); }
+.hr-cell-stack { display: grid; gap: 4px; justify-items: start; min-width: 0; }
+.hr-cell-main { font-weight: 600; color: var(--hr-text); }
+.hr-cell-note { color: var(--hr-text-2); font-size: var(--hr-text-12); }
+.hr-path { color: var(--hr-text-2); font-size: var(--hr-text-12); line-height: 1.4; }
+
+/* Карточка объекта: поля в две колонки и список дат или событий */
+.hr-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px 24px; margin: 0 0 8px; }
+.hr-fields > div { display: grid; gap: 2px; align-content: start; min-width: 0; }
+.hr-fields dt, .hr-fields .hr-field-label { color: var(--hr-text-3); font-size: var(--hr-text-12); font-weight: 500; }
+.hr-fields dd, .hr-fields b { margin: 0; font-weight: 600; font-size: var(--hr-text-14); }
+.hr-detail-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; margin: 24px 0 8px; }
+.hr-detail-head h3 { margin: 0; font-size: var(--hr-text-16); font-weight: 600; }
+.hr-rows { display: grid; border-bottom: 1px solid var(--hr-line); }
+.hr-rows > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; padding: 10px 12px; border-top: 1px solid var(--hr-line); font-size: var(--hr-text-13); }
+.hr-rows > div > :first-child { color: var(--hr-text-2); }
+.hr-rows > div > :last-child { font-weight: 600; }
+.hr-rows > [data-tone] > :last-child { color: var(--tone); }
+.hr-rows > [data-tone="accent"] { --tone: var(--hr-accent-ink); }
+.hr-rows > [data-tone="good"] { --tone: var(--hr-good-ink); }
+.hr-rows > [data-tone="bad"] { --tone: var(--hr-bad-ink); }
+.hr-rows > [data-tone="warn"] { --tone: var(--hr-warn-ink); }
+@media (hover: hover) and (pointer: fine) { .hr-link:hover { background: var(--hr-accent-soft); } }
+@media (max-width: 640px) {
+  dialog.hr-drawer { inset: 0; width: 100%; border-radius: 0; }
+  .hr-drawer-head { padding: 14px 14px 12px 16px; flex-wrap: wrap; }
+  .hr-drawer-body { padding: 0 16px 20px; }
+  .hr-drawer-nav .hr-button { padding: 0 10px; }
+  .hr-rows > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}
+
+/* Список в панели занимает всю высоту: таблица прокручивается внутри, шапка таблицы остаётся на виду */
+.hr-drawer-body:has(> .hr-table-scroll:last-child) { display: flex; flex-direction: column; overflow: hidden; }
+.hr-drawer-body > .hr-table-scroll:last-child { flex: 1 1 auto; min-height: 0; max-height: none; }
+.hr-drawer-body:has(> .hr-table-scroll:last-child) > .hr-table-tools { position: static; margin: 0 0 12px; padding: 0; background: none; flex: none; }
+
+/* Детализация «новым экраном»: большой лист по центру для списков и карточек с данными.
+   Узкая панель справа (без data-size) остаётся для короткой справки. */
+dialog.hr-drawer[data-size="screen"] { inset: 20px 0; margin: 0 auto; width: min(1280px, calc(100% - 40px)); opacity: 0; transform: translateY(14px) scale(.985);
+  transition: transform 200ms var(--hr-ease-out), opacity 160ms ease, overlay 200ms allow-discrete, display 200ms allow-discrete; }
+dialog.hr-drawer[data-size="screen"][open] { opacity: 1; transform: none; transition-duration: 280ms, 220ms, 280ms, 280ms; }
+@starting-style { dialog.hr-drawer[data-size="screen"][open] { opacity: 0; transform: translateY(14px) scale(.985); } }
+dialog.hr-drawer[data-size="screen"] .hr-drawer-head { padding: 22px 24px 16px 28px; }
+dialog.hr-drawer[data-size="screen"] .hr-drawer-body { padding: 0 28px 28px; }
+.hr-detail-block + .hr-detail-block { margin-top: 4px; }
+.hr-detail-block > .hr-kpi-grid, .hr-detail-block > .hr-fields { margin-top: 16px; }
+.hr-detail-block:first-child > :first-child { margin-top: 0; }
+.hr-detail-block .hr-table-scroll { max-height: 360px; }
+.hr-table-detail thead th button { text-align: inherit; }
+@media (max-width: 640px) {
+  dialog.hr-drawer[data-size="screen"] { inset: 0; width: 100%; }
+  dialog.hr-drawer[data-size="screen"] .hr-drawer-head { padding: 14px 14px 12px 16px; }
+  dialog.hr-drawer[data-size="screen"] .hr-drawer-body { padding: 0 16px 20px; }
+}
+
+/* Доверительный интервал: полоса вокруг линии и «усы» у столбцов */
+.hr-chart .series-band { pointer-events: none; transition: opacity 120ms ease; }
+.hr-chart .whisker { fill: none; stroke: var(--hr-text); stroke-width: 1.5; stroke-linecap: round; opacity: .75; pointer-events: none; }
+
+/* Полоса прогресса внутри ячейки списка и строки карточки растягивается на ширину ячейки */
+.hr-cell-stack > .hr-bullet-track { display: block; justify-self: stretch; min-width: 90px; margin: 5px 0 2px; }
+.hr-rows .hr-cell-stack { justify-items: stretch; font-weight: 400; }
+
+/* События в ячейке списка: тот же таймлайн, плотнее */
+.hr-timeline[data-compact] { min-width: 190px; }
+.hr-timeline[data-compact] .hr-timeline-item { padding: 0 8px 10px; }
+.hr-timeline[data-compact] .hr-timeline-item:last-child { padding-bottom: 0; }
+.hr-timeline[data-compact] .hr-timeline-item::before { top: 5px; }
+.hr-timeline[data-compact]::before { top: 6px; bottom: 6px; }
+
+/* Выпадающий список на месте селекта: меню по ширине кнопки, без подсветки «фильтр задан» */
+.hr-dropdown[data-plain] .hr-dropdown-menu { min-width: max(100%, 120px); }
+.hr-dropdown-option:disabled { opacity: .4; cursor: not-allowed; }
+
+/* =========================================================
+   20. Графитовая шапка-баннер
+   <header class="hr-hero" data-banner>. Внутри контролы выглядят как на тёмной поверхности в любой теме.
+   ========================================================= */
+:root { --hr-banner-bg: #333333; --hr-banner-bar: #8515F7; --hr-banner-mark-1: #B57CFF; --hr-banner-mark-2: #B8F47E; }
+:root {
+  --hr-cascade-intensity: 1;
+  --hr-cascade-diamond-opacity: .94;
+  --hr-cascade-ring-opacity: .80;
+  --hr-cascade-duration: 240ms;
+}
+.hr-hero[data-banner] { position: relative; padding: 26px 32px 28px; margin-bottom: 4px; border-radius: var(--hr-radius-l); background: var(--hr-banner-bg); border: 1px solid var(--hr-line); color-scheme: dark;
+  --hr-text: #FFFFFF; --hr-text-2: #E6E6E6; --hr-text-3: #A8A8A8; --hr-surface: #3C3C3C; --hr-surface-2: #454545; --hr-surface-3: #4A4A4A;
+  --hr-line: rgb(255 255 255 / .1); --hr-line-strong: rgb(255 255 255 / .2); --hr-hover: rgb(255 255 255 / .06);
+  --hr-seg-track: #2A2A2A; --hr-seg-thumb: #5E5E5E; --hr-seg-ink: #FFFFFF; --hr-pill-fill: 70%;
+  --hr-color-1-ink: #C9A2FF; --hr-color-2-ink: #B8F47E; --hr-color-3-ink: #FFB7EB; --hr-color-4-ink: #FFE27B; --hr-color-5-ink: #8DB9FF; --hr-color-6-ink: #FF975E; --hr-color-7-ink: #B796F0; --hr-color-6-deep: #F0683C;
+  --hr-accent: #B57CFF; --hr-accent-ink: #B57CFF; --hr-accent-soft: rgb(181 124 255 / .16); --hr-on-accent: #222222;
+  --hr-glass-strong: rgb(51 51 51 / .94); --hr-glass-edge: rgb(255 255 255 / .08); --hr-warn-ink: #FFE27B; --hr-warn-bg: rgb(255 226 123 / .12);
+  color: var(--hr-text); }
+.hr-hero[data-banner] .hr-eyebrow { color: var(--hr-banner-mark-2); }
+.hr-hero[data-banner] h1 { color: var(--hr-text); }
+/* Фирменный каскад: значки PPG (ромб и трилистник) справа, растворяются влево. Рисуется сам у любой шапки с data-banner;
+   в разметку ничего добавлять не нужно. data-banner="plain" — без узора. Картинки значков вшиты в файл. */
+.hr-hero[data-banner]:not([data-banner="plain"]):not([data-banner="glass"]) { isolation: isolate; }
+.hr-hero-cascade { display: none; }   /* прежняя разметка узора больше не нужна */
+.hr-hero[data-banner] .hr-hero-tools { padding-top: 0; }
+.hr-dashboard:has([data-hr-theme-toggle]) .hr-hero[data-banner] .hr-hero-tools { margin-right: 40px; }
+@media (min-width: 1180px) {
+  .hr-hero[data-banner="glass"] {
+    background-image: url("hero-glass.webp");
+    background-position: right bottom;
+    background-repeat: no-repeat;
+    background-size: auto min(100%, 220px);
+  }
+}
+/* узор виден на любой ширине: на широком экране занимает правую часть, на узком — правый нижний угол и бледнее */
+.hr-hero[data-banner]:not([data-banner="plain"]):not([data-banner="glass"])::before,
+.hr-hero[data-banner]:not([data-banner="plain"]):not([data-banner="glass"])::after {
+  content: ""; position: absolute; z-index: -1; right: 28px; bottom: 12px; width: clamp(200px, 40%, 528px); height: 120px; pointer-events: none;
+  background-position: right bottom; background-size: 88px 80px; background-repeat: repeat;
+  --cascade-falloff: linear-gradient(150deg, transparent 25%, rgb(0 0 0 / .12) 44%, rgb(0 0 0 / .43) 64%, rgb(0 0 0 / .77) 80%, #000 95%),
+    linear-gradient(to left, #000 7%, rgb(0 0 0 / .52) 16%, transparent 27%);
+  -webkit-mask-image: var(--cascade-falloff);
+  mask-image: var(--cascade-falloff);
+}
+.hr-hero[data-banner]:not([data-banner="plain"]):not([data-banner="glass"])::before { background-image: url("data:image/webp;base64,UklGRlwBAABXRUJQVlA4TE8BAAAvB8E7EEcwfFM7/wTZtqGDdCAP7BAADggA1ba2ZdH3Y5nGH7kEl0gkusQ/UmlUGTkX/gv2PGsmfRH9Z+S2jSPvqfeNMvYPwl9l6u5qBnQl1Vf7l0sirwxoyesbOKprDkBDXPecZuJbA0MgkdYZFuELOtL6gWZYwklYxX1/oKmr4nHOsNBVD0gKh68LI4pZ8XypLqKKVXGOLqyyMjp8C8LqkRvOFGFV9uLLPwdVRKUVv4UqoupV5UEUUZVlUhRRlbjQRNQDz0ISUQ98E5KIeuTfEETUQzVCEFGP1Uq1+eNjzKh7kIcZC5t4OJCF2uiBERZY6aFn8NA7WeghPfTSFsYUHsZWHsaYFsbaHjwHC96LBw/KghfnwZP04M1a8Kg9ePUWMgsP2Y2HDMtClmci0/zPTNGNID76H8S/LoiP/gfxTwXx0f8gPvofxEf/g/gQAAA="); opacity: calc(var(--hr-cascade-intensity) * var(--hr-cascade-diamond-opacity)); }
+.hr-hero[data-banner]:not([data-banner="plain"]):not([data-banner="glass"])::after { background-image: url("data:image/webp;base64,UklGRjACAABXRUJQVlA4TCMCAAAvB8E7EE8gEEjy591gicEdP4FACgfpHqCGAQ4g57a2NVbejE93XTq3zq27OHRunY90OKTD4etGk+/5vfneF31wSET/GbhtpCjHtLw3U80P5LfXcjFFvMzOa2TLATcPEC7TzIx4hYuIeQm9zBDjgbgoGyngeDkPuIKIzHmgTEsXmNE5zdIyAKIwT+Ac8ZNzRis42lSBuqIDRKRsABXFTaD4e4Cq4j4vYv0Ru4CwkuKGYoiY+f9cCJhj/j+/MO1UjZYjACUjA9olAdyuXPJA+wfvv42kijgS4uV8AK/3Nnev0VgSuRAwKXK80bhaoEvdA8AZkY1Go1EUeQwAjizxOa801cc0litQ0YdaispqquWQy1Iblf1YU6BIdtwrbGWpRqFDi3hx7k524JK3U1mSKVANvZY4S/MWleA9r23CzdBOD7QjlzD9oTqG85giVt/ptqjzPDG6ugcUZA5Y14OD6EGCG5b/WpIjy58dEhluj3XTpbed+R6R1rRG25yiYI1QQkQhFj/Y3ewn3+4SkeCcpS3Lct7SmgOizwZwVnsXZM7qD0+kb7qGhEiCVvC61Y+AWSY7dfiJdqrPZKdGEB5GEqAW6rx2pDRWRCVw3YTMvQVQCPPD9YIc81xy9+Zn+G8VKnH5yX5sm01lfyRg8jqDT3FfCLgR6dkxVBqLbDmWwO2JtdzxaE/Ib6sl9z8Qn+cSiM8fDoLn/gfBRXL/A/F5xIH4X1IEAA=="); opacity: calc(var(--hr-cascade-intensity) * var(--hr-cascade-ring-opacity)); }
+@media (max-width: 760px) {
+  .hr-hero[data-banner]:not([data-banner="plain"]):not([data-banner="glass"])::before, .hr-hero[data-banner]:not([data-banner="plain"]):not([data-banner="glass"])::after { right: 12px; bottom: 8px; width: 200px; height: 96px; background-size: 66px 60px; }
+  .hr-hero[data-banner]:not([data-banner="plain"]):not([data-banner="glass"]) { --hr-cascade-intensity: .5; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hr-hero[data-banner]::before, .hr-hero[data-banner]::after { animation: hr-hero-pattern-in var(--hr-cascade-duration) var(--hr-ease-out) backwards; }
+}
+@keyframes hr-hero-pattern-in { from { opacity: 0; transform: translate(7px, -5px); } }
+@media (max-width: 640px) {
+  .hr-hero[data-banner] { padding: 20px 16px; }
+}
+
+/* =========================================================
+   22. Единая геометрия контролов и «просто стекло»
+   Все контролы одной высоты (--hr-control-h) и одного скругления; выбранный сегмент — плоское стекло без бликов и теней.
+   ========================================================= */
+.hr-tabs:not([aria-orientation="vertical"]) .hr-tab { height: calc(var(--hr-control-h) - 8px); padding: 0 14px; }
+.hr-tabs { box-shadow: none; scroll-padding-inline: 28px; }
+/* лента вкладок шире окна: край затухает, чтобы подпись не выглядела обрезанной */
+.hr-tabs[data-more-right] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); }
+.hr-tabs[data-more-left] { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 32px), transparent); }
+.hr-tabs[data-more-left][data-more-right] { -webkit-mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent); }
+
+/* Шапка не распирает страницу: левая часть сжимается, длинные группы прокручиваются внутри себя */
+.hr-hero > div:first-child { flex: 1 1 320px; min-width: 0; }
+.hr-hero h1 { overflow-wrap: break-word; }
+
+/* Поля каталога и чипы не распирают узкий экран */
+.hr-field { min-width: 0; }
+.hr-field > * { max-width: 100%; min-width: 0; }
+.hr-chip { max-width: 100%; }
+
+/* =========================================================
+   23. Заголовки фирменным шрифтом
+   Unbounded заметно шире обычного шрифта, поэтому кегль заголовков меньше, а трекинг нулевой.
+   ========================================================= */
+.hr-hero h1, .hr-section-title, dialog.hr-dialog h2, .hr-detail-head h3 { font-family: var(--hr-font-display); font-weight: 700; letter-spacing: 0; }
+.hr-hero h1 { font-size: clamp(22px, 2.6vw, 32px); line-height: 1.15; }
+.hr-section-title { font-size: 17px; line-height: 1.3; }
+.hr-drawer-head .hr-section-title, dialog.hr-dialog h2 { font-size: 19px; letter-spacing: 0; }
+.hr-sidebar > .hr-section-title { font-size: var(--hr-text-14); }
+.hr-detail-head h3 { font-size: var(--hr-text-14); }
+
+/* =========================================================
+   24. Отклик на нажатие у всех нажимаемых элементов и мелочи движения
+   ========================================================= */
+:is(.hr-tree-toggle, button.hr-series, button.hr-heat-cell, .hr-treemap > button, .hr-table thead th button, .hr-dropdown-option, .hr-drawer-crumbs .hr-help-link) { transition: transform 160ms var(--hr-ease-out), background-color 140ms ease, opacity 200ms ease; }
+:is(button.hr-tree-toggle, button.hr-series, button.hr-heat-cell, .hr-table thead th button):active { transform: scale(.96); }
+:is(.hr-dropdown-option, .hr-treemap > button):active { transform: scale(.985); }
+.hr-org-option:active { background: var(--hr-hover); }
+/* меню, открытое с клавиатуры, появляется сразу */
+.hr-dropdown[data-kbd] > .hr-dropdown-menu { transition: none; }
+@media (prefers-reduced-motion: reduce) { .hr-dashboard input:active { transform: none !important; } }
+
+/* =========================================================
+   25. Одна подложка у всех контролов
+   Кнопка, выпадающий список, поле и дорожка сегментов — одна и та же заливка, кромка, высота и кегль.
+   Отличается только содержимое: у сегментов выбранный вариант лежит на пилюле, у списка рядом стрелка.
+   ========================================================= */
+.hr-dashboard :is(.hr-button:not([data-variant="primary"]), .hr-control:not([aria-pressed]), .hr-reset, .hr-icon-button:not([data-hr-theme-toggle]), .hr-dropdown:not(.is-set) > summary, .hr-select, .hr-input, .hr-search input) { background-color: var(--hr-seg-track); border-color: var(--hr-line); }
+.hr-dropdown > summary, .hr-select { padding: 0 12px 0 14px; font-size: var(--hr-text-13); font-weight: 500; color: var(--hr-text-2); }
+.hr-dropdown-value { font-weight: 600; color: var(--hr-seg-ink); }
+.hr-dashboard :is(.hr-button:not([data-variant="primary"]), .hr-control:not([aria-pressed]), .hr-reset) { font-weight: 600; color: var(--hr-seg-ink); }
+.hr-dropdown.is-set > summary { background-color: var(--hr-accent-soft); }
+.hr-dashboard [data-hr-theme-toggle] { background-color: var(--hr-glass-strong); }
+
+/* =========================================================
+   26. Временной фильтр (HRUI.period)
+   В строке — один контрол: стрелки соседнего периода и кнопка с выбранным периодом.
+   Кнопка раскрывает панель: вид периода, сетка «годы × кварталы / месяцы» (свежие сверху), быстрые периоды.
+   ========================================================= */
+.hr-timefilter { display: inline-block; max-width: 100%; vertical-align: top; }
+.hr-period-bar { display: inline-flex; align-items: center; max-width: 100%; height: var(--hr-control-h); padding: 3px; border-radius: var(--hr-radius-pill); background: var(--hr-seg-track); border: 1px solid var(--hr-line); }
+.hr-period-step { flex: none; display: grid; place-items: center; width: calc(var(--hr-control-h) - 8px); height: calc(var(--hr-control-h) - 8px); border-radius: 50%; color: var(--hr-text-2); transition: transform 160ms var(--hr-ease-out), background-color 140ms ease, opacity 160ms ease; }
+.hr-period-step svg { width: 16px; height: 16px; }
+.hr-period-step:disabled { opacity: .28; cursor: not-allowed; }
+.hr-period-step:not(:disabled):active { transform: scale(.9); }
+.hr-dashboard .hr-period-bar .hr-dropdown > summary { height: calc(var(--hr-control-h) - 8px); min-width: 132px; justify-content: space-between; gap: 8px; padding: 0 10px 0 10px; background-color: transparent; border-color: transparent; }
+.hr-period-bar .hr-period-step + .hr-period-step { margin-right: 2px; }
+.hr-period-bar .hr-dropdown-value { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.hr-period-bar .hr-badge { height: 18px; }
+
+.hr-dashboard .hr-period-panel.hr-dropdown-menu { left: calc(-1 * var(--hr-control-h) + 4px); width: min(396px, calc(100vw - 24px)); max-height: none; overflow: visible; padding: 12px; }
+.hr-dashboard :is(.hr-panel-tools, .hr-hero-tools, .hr-bar-tools) .hr-period-panel.hr-dropdown-menu { left: auto; right: calc(-1 * var(--hr-control-h) + 4px); }
+.hr-period-panel { display: grid; gap: 12px; }
+.hr-period-body { max-height: 268px; overflow: auto; scrollbar-width: thin; padding: 2px; margin: -2px; }
+.hr-period-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; }
+.hr-period-line:last-child { margin-bottom: 0; }
+.hr-period-grid { display: grid; gap: 4px; align-items: center; }
+.hr-period-grid[data-cols="4"] { grid-template-columns: max-content repeat(4, minmax(0, 1fr)); }
+.hr-period-grid[data-cols="6"] { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.hr-period-grid[data-cols="list"] { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); }
+.hr-period-rowlabel { padding-right: 10px; font-size: var(--hr-text-12); font-weight: 600; color: var(--hr-text-2); white-space: nowrap; }
+.hr-period-rowlabel[data-wide] { grid-column: 1 / -1; margin-top: 8px; }
+.hr-period-rowlabel[data-wide]:first-child { margin-top: 0; }
+.hr-period-cell { height: 32px; min-width: 0; padding: 0 6px; border-radius: var(--hr-radius-s); background: var(--hr-hover); color: var(--hr-text); font-size: var(--hr-text-13); font-weight: 500; white-space: nowrap; transition: transform 160ms var(--hr-ease-out), background-color 140ms ease, color 140ms ease; }
+.hr-period-cell:not(:disabled):active { transform: scale(.96); }
+.hr-period-cell:disabled { opacity: .3; cursor: not-allowed; }
+.hr-period-cell[data-partial] { outline: 1px dashed var(--hr-text-3); outline-offset: -1px; }
+.hr-period-cell[aria-pressed="true"] { background: color-mix(in srgb, var(--hr-accent) var(--hr-tab-fill), transparent); color: var(--hr-accent-ink); font-weight: 600; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hr-accent) var(--hr-tab-edge), transparent); }
+.hr-period-cell[aria-pressed="true"][data-partial] { outline-color: transparent; }
+.hr-period-range { padding: 4px 8px 0; }
+.hr-period-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; min-height: 20px; padding-top: 10px; border-top: 1px solid var(--hr-line); }
+.hr-period-foot:has(> span:empty:first-child):has(> .hr-period-note:empty) { display: none; }
+.hr-period-presets { gap: 2px 14px; }
+.hr-period-presets .hr-help-link::before { display: none; }
+.hr-period-panel .hr-input[type="date"] { color-scheme: inherit; min-width: 150px; }
+/* вариант без кнопки: панель видна сразу (боковая панель фильтров) */
+.hr-timefilter[data-inline] { display: block; }
+.hr-period-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: var(--hr-text-14); }
+.hr-period-head b { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+@media (hover: hover) and (pointer: fine) {
+  .hr-period-step:not(:disabled):hover, .hr-dashboard .hr-period-bar .hr-dropdown > summary:hover { background-color: var(--hr-hover); color: var(--hr-text); }
+  .hr-period-cell:not(:disabled):not([aria-pressed="true"]):hover { background: color-mix(in srgb, var(--hr-text) 10%, transparent); }
+}
+@media (max-width: 640px) { .hr-dashboard .hr-period-panel.hr-dropdown-menu { left: 0; } .hr-period-grid[data-cols="6"] { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* Меню фильтра в верхнем слое: координаты ставит hr-ui.js (floatMenu) */
+.hr-dashboard .hr-dropdown-menu:popover-open { position: fixed; inset: auto; right: auto; bottom: auto; margin: 0; color: var(--hr-text); }
+/* в верхнем слое меню плотное: сквозь него не должен читаться контент под ним */
+.hr-dashboard .hr-dropdown-menu:popover-open { background: color-mix(in srgb, var(--hr-surface) 97%, transparent); box-shadow: var(--hr-shadow-pop); }
+
+/* на сенсорном экране ячейки периода и стрелки крупнее: в них попадают пальцем */
+@media (pointer: coarse) { .hr-period-cell { height: 42px; } .hr-period-step { width: calc(var(--hr-control-h) - 8px); } }
+
+/* Панель детализации непрозрачная: под стеклом цветные блоки страницы расплывались в пятна за таблицей */
+dialog.hr-drawer { background: var(--hr-surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* Метки в ячейке списка: стоят в ряд и переносятся целыми метками, колонка не уже двух коротких меток */
+.hr-table-detail .hr-chips { gap: 4px; min-width: 150px; }
+
+/* Итоговая строка таблицы (tfoot): те же отступы и выравнивание, что у строк, отделена линией и подложкой заголовка */
+.hr-table tfoot :is(td, th) { padding: 10px 12px; text-align: right; white-space: nowrap; font-weight: 600; color: var(--hr-text); background-color: var(--hr-surface-2); border-top: 1px solid var(--hr-line-strong); }
+.hr-table tfoot :is(td, th):first-child { text-align: left; background-color: var(--hr-surface-2); }
+
+/* Составная ячейка в числовой колонке: число, полоса и пояснение стоят на одной оси и прижаты вправо, как сами числа.
+   Раньше стопка внутри правой колонки выравнивалась влево, и числа с подписями шли лесенкой */
+.hr-table :is(td, th).hr-num .hr-cell-stack { justify-items: end; text-align: right; min-width: 80px; }
+.hr-table :is(td, th).hr-num .hr-cell-stack > .hr-bullet-track { justify-self: stretch; }
+
+/* Пирамида со сравнением двух групп: полоса — основная группа, черта — группа сравнения; значения стоят колонками по краям */
+.hr-pyramid[data-compare] .hr-pyramid-head { gap: 12px; }
+.hr-pyramid[data-compare] .hr-pyramid-head > :last-child { text-align: right; }
+.hr-pyramid[data-compare] .hr-pyramid-head .hr-meta { font-weight: 500; white-space: nowrap; }
+.hr-pyramid-cmp { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center; gap: 8px; height: 26px; padding: 0 4px; border-radius: var(--hr-radius-xs); color: var(--hr-text); text-align: right; transition: background-color 140ms ease, transform 160ms var(--hr-ease-out); }
+.hr-pyramid-cmp[data-side="right"] { grid-template-columns: minmax(0, 1fr) 48px; text-align: left; }
+button.hr-pyramid-cmp:active { transform: scale(.985); }
+.hr-pyramid-val { font-size: var(--hr-text-12); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hr-pyramid-track { position: relative; height: 14px; border-radius: 4px; background: var(--hr-surface-3); }
+.hr-pyramid-track i { position: absolute; top: 0; bottom: 0; right: 0; min-width: 2px; border-radius: 4px; }
+.hr-pyramid-track s { position: absolute; top: -4px; bottom: -4px; right: var(--at); width: 2px; margin-right: -1px; border-radius: 1px; background: var(--hr-text); }
+.hr-pyramid-cmp[data-side="right"] .hr-pyramid-track i { right: auto; left: 0; }
+.hr-pyramid-cmp[data-side="right"] .hr-pyramid-track s { right: auto; left: var(--at); margin: 0 0 0 -1px; }
+.hr-pyramid-key { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-top: 10px; font-size: var(--hr-text-12); color: var(--hr-text-2); }
+.hr-pyramid-key > span { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.hr-pyramid-key i { width: 18px; height: 8px; border-radius: 3px; background: var(--hr-text-3); }
+.hr-pyramid-key s { width: 2px; height: 14px; border-radius: 1px; background: var(--hr-text); }
+@media (hover: hover) and (pointer: fine) { button.hr-pyramid-cmp:hover { background: var(--hr-surface-2); } button.hr-pyramid-cmp:hover .hr-pyramid-track i { filter: drop-shadow(0 0 3px var(--glow)); } }
+
+/* Первая колонка — название строки: длинный текст (вопрос, причина) переносится и занимает не больше половины ширины блока,
+   иначе он одной строкой выталкивал числовые колонки за край */
+.hr-table tbody :is(th, td):first-child { white-space: normal; overflow-wrap: break-word; max-width: max(150px, 52cqw); }
+
+/* Подсказка «Как считать» — только знак вопроса в правом верхнем углу своего блока (панели, подблока, карточки).
+   Подпись остаётся в разметке для экранного чтения и подсказки при наведении, на экране её нет. */
+.hr-help-link[data-hr-open] { font-size: 0; gap: 0; padding: 4px; margin: 0; border-radius: 50%; color: var(--hr-text-3); }
+.hr-help-link[data-hr-open]::before { width: 20px; height: 20px; font-size: 12px; }
+.hr-sub { position: relative; }
+:is(.hr-panel-head, .hr-sub-title, .hr-kpi-label) .hr-help-link[data-hr-open] { position: absolute; z-index: 1; margin: 0; }
+.hr-panel-head .hr-help-link[data-hr-open] { top: 14px; right: 14px; }
+.hr-sub-title .hr-help-link[data-hr-open] { top: 10px; right: 10px; }
+.hr-kpi-label .hr-help-link[data-hr-open] { top: 8px; right: 8px; }
+.hr-panel-head:has(.hr-help-link[data-hr-open]) { padding-right: 30px; }
+.hr-sub-title:has(.hr-help-link[data-hr-open]) { padding-right: 28px; }
+.hr-kpi-label:has(.hr-help-link[data-hr-open]) { padding-right: 24px; }
+@media (hover: hover) and (pointer: fine) { .hr-help-link[data-hr-open]:hover { color: var(--hr-accent-ink); } }
+
+/* =========================================================
+   Текстовые карточки: тот же вид, что у KPI (поверхность, кромка, тень, точка метрики), но главное в карточке — текст,
+   а число стоит внизу. Для рейтингов формулировок: вопросы, причины, комментарии, темы.
+   .hr-text-grid > article.hr-text-card: .hr-text-card-label (метка сверху), .hr-text-card-text (сам текст),
+   .hr-text-card-foot (strong.hr-text-card-value + .hr-text-card-sub), необязательная полоса HRChart.cell.progress.
+   ========================================================= */
+.hr-text-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--hr-text-card-min, 280px)), 1fr)); grid-auto-rows: 1fr; gap: var(--hr-space-3); }   /* все карточки сетки одной высоты, как у KPI */
+.hr-text-card { position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 16px 18px 14px; text-align: left; border-radius: var(--hr-radius-m); background: var(--hr-surface); border: 1px solid var(--hr-line); box-shadow: var(--hr-shadow); color: var(--hr-text);
+  transition: transform 160ms var(--hr-ease-out), box-shadow 260ms var(--hr-ease-out), border-color 200ms ease; }
+.hr-text-card:not([data-hr-metric]):not([data-series]) { --metric-color: var(--hr-color-1); }
+.hr-text-card-label { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--hr-text-2); font-size: var(--hr-text-12); font-weight: 600; }
+.hr-text-card-label::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--metric-color, var(--hr-color-1)); flex: none; }
+.hr-text-card-label .hr-meta { font-weight: 500; }
+.hr-text-card-rank { margin-left: auto; color: var(--hr-text-3); font-weight: 600; font-variant-numeric: tabular-nums; }
+.hr-text-card-text { margin: 0; font-size: var(--hr-text-14); font-weight: 500; line-height: 1.4; overflow-wrap: break-word; text-wrap: pretty; }
+.hr-text-card-foot { margin-top: auto; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding-top: 4px; }
+.hr-text-card-value { font-weight: 600; font-size: var(--hr-text-20); letter-spacing: -0.01em; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hr-text-card-sub { color: var(--hr-text-3); font-size: var(--hr-text-12); }
+.hr-text-card > .hr-bullet-track { display: block; }
+.hr-text-card[data-tone="good"] .hr-text-card-value { color: var(--hr-good-ink); }
+.hr-text-card[data-tone="bad"] .hr-text-card-value { color: var(--hr-bad-ink); }
+.hr-text-card[data-tone="warn"] .hr-text-card-value { color: var(--hr-warn-ink); }
+.hr-text-card[data-hr-detail] { cursor: pointer; }
+.hr-text-card[data-hr-detail]:active { transform: scale(.985); }
+.hr-text-card[data-hr-detail]:focus-visible { outline: 2px solid var(--hr-accent); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  .hr-text-card[data-hr-detail]:hover { transform: translateY(-2px); box-shadow: var(--hr-shadow-lift); border-color: var(--hr-line-strong); }
+  .hr-text-card[data-hr-detail]:hover:active { transform: translateY(-1px) scale(.985); }
+}
+@media (prefers-reduced-motion: reduce) { .hr-text-card[data-hr-detail]:hover { transform: none; } }
+
+/* Иерархия в составной числовой ячейке: главное число крупнее и плотнее, пояснение под ним мельче и бледнее.
+   Раньше они были почти одного веса, и количество спорило с показателем. */
+.hr-table :is(td, th).hr-num .hr-cell-stack > :first-child { font-size: var(--hr-text-14); font-weight: 600; }
+.hr-table :is(td, th).hr-num .hr-cell-stack > .hr-cell-note { font-size: var(--hr-text-11); font-weight: 400; color: var(--hr-text-3); }
+
+/* =========================================================
+   Доработки по итогам перевода отчётов на v2 (04.12.2026)
+   ========================================================= */
+/* закрытое меню фильтра не участвует в раскладке: широкая панель периода не раздвигает страницу на телефоне */
+.hr-dashboard details.hr-dropdown:not([open]) > .hr-dropdown-menu { display: none; }
+/* полосы: колонка значений по самому длинному значению, подпись под названием, «нет данных» */
+.hr-hbars .hr-bar-row { grid-template-columns: minmax(0, 1fr) minmax(44px, var(--hr-hbar-value-w, 44px)); }
+.hr-hbar-value { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hr-hbar-value[data-na] { color: var(--hr-text-3); font-weight: 500; }
+.hr-hbar-label small { display: block; font-size: var(--hr-text-11); font-weight: 400; color: var(--hr-text-3); overflow: hidden; text-overflow: ellipsis; }
+/* тепловая карта: вторая строка в ячейке, неполные данные, ненажимаемая ячейка */
+.hr-heat-cell[data-sub] { height: 46px; align-content: center; line-height: 1.2; }
+.hr-heat-cell small { display: block; font-size: var(--hr-text-11); font-weight: 500; opacity: .78; }
+.hr-heat-cell[data-partial] { outline: 1px dashed var(--hr-text-3); outline-offset: -1px; }
+.hr-heat-cell.na { font-size: var(--hr-text-11); }
+span.hr-heat-cell { cursor: default; }
+.hr-heat-key-partial { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; }
+.hr-heat-key-partial::before { content: ""; width: 18px; height: 10px; border-radius: 3px; outline: 1px dashed var(--hr-text-3); outline-offset: -1px; }
+@media (hover: hover) { span.hr-heat-cell:not(.na):hover { transform: none; box-shadow: none; } }
+/* пирамида: нажимаемые полосы */
+.hr-pyramid-side .hr-bar-fill[data-click] { cursor: pointer; transition: transform 160ms var(--hr-ease-out); }
+.hr-pyramid-side .hr-bar-fill[data-click]:active { transform: scale(.97); }
+/* период: диапазон в сетке, «весь период» */
+.hr-period-cell[data-in] { background: color-mix(in srgb, var(--hr-accent) 12%, transparent); color: var(--hr-accent-ink); }
+.hr-period-scroll { max-height: min(46vh, 320px); overflow-y: auto; overscroll-behavior: contain; margin: 0 -4px; padding: 0 4px; }
+.hr-period-hint { margin: 0; }
+/* список детализации: страницы и фильтры */
+.hr-drawer-body .hr-pager { margin: 12px 0 4px; flex: none; }
+.hr-pager .hr-row { margin: 0; flex-wrap: nowrap; }
+/* строка таблицы с тоном: расхождение, требует внимания, в порядке */
+.hr-table tbody tr[data-tone="bad"] > * { background: linear-gradient(var(--hr-bad-bg), var(--hr-bad-bg)), var(--hr-surface); }
+.hr-table tbody tr[data-tone="warn"] > * { background: linear-gradient(var(--hr-warn-bg), var(--hr-warn-bg)), var(--hr-surface); }
+.hr-table tbody tr[data-tone="good"] > * { background: linear-gradient(var(--hr-good-bg), var(--hr-good-bg)), var(--hr-surface); }
+/* уровни строк таблицы: tr[data-level="total" | "group" | "2" | "3"] */
+.hr-table tbody tr[data-level="total"] > * { font-weight: 700; background: var(--hr-surface-2); }
+.hr-table tbody tr[data-level="group"] > * { font-weight: 600; }
+.hr-table tbody tr[data-level="2"] > :first-child { padding-left: 28px; }
+.hr-table tbody tr[data-level="3"] > :first-child { padding-left: 44px; color: var(--hr-text-2); }
+/* двухэтажный заголовок: верхняя строка — группы столбцов (th[colspan]) */
+.hr-table thead tr:not(:last-child) th[colspan] { text-align: center; white-space: normal; border-bottom-color: transparent; padding-bottom: 4px; color: var(--hr-text); }
+.hr-table thead tr:nth-child(2) th { top: var(--hr-thead-row-h, 34px); }
+/* тон числа с переходом в ячейке */
+.hr-table [data-metric-surface][data-tone="good"] { --metric-ink: var(--hr-good-ink); --metric-color: var(--hr-color-2); }
+.hr-table [data-metric-surface][data-tone="bad"] { --metric-ink: var(--hr-bad-ink); --metric-color: var(--hr-color-6); }
+.hr-table [data-metric-surface][data-tone="warn"] { --metric-ink: var(--hr-warn-ink); --metric-color: var(--hr-color-4); }
+/* состав и полоса в столбике ячейки растягиваются на ширину ячейки */
+.hr-cell-stack > :is(.hr-share, .hr-bullet-track) { justify-self: stretch; min-width: 90px; }
+/* группа сегментов в инструментах блока сжимается и прокручивается внутри себя, а не раздвигает страницу */
+.hr-panel-tools { min-width: 0; }
+.hr-panel-tools > .hr-row[role="group"] { min-width: 0; flex-shrink: 1; }

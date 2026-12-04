@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Дизайн-система — библиотека графиков и компонентов</title>
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<script>try { const t = new URLSearchParams(location.search).get('theme') || localStorage.getItem('hr-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+<link rel="stylesheet" href="../assets/hr-styles.css">
+</head>
+<body class="hr-dashboard">
+<div class="hr-page" id="app">
+  <header class="hr-hero" data-banner>
+    <div>
+      <div class="hr-eyebrow">Дизайн-система</div>
+      <h1>Библиотека графиков и компонентов</h1>
+      <p class="hr-muted">Все данные на странице случайные <span class="hr-scope" id="seed-chip">зерно 1</span></p>
+    </div>
+    <div class="hr-hero-tools">
+      <button class="hr-button" data-variant="primary" id="regen" type="button">Сгенерировать заново</button>
+      <button class="hr-icon-button" type="button" data-hr-theme-toggle aria-label="Переключить тему"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+    </div>
+  </header>
+
+  <main class="hr-main">
+    <div class="hr-bar">
+    <div class="hr-tabs" role="tablist" aria-label="Разделы библиотеки">
+      <button class="hr-tab" type="button" role="tab" aria-selected="true" aria-controls="v-charts">Графики</button>
+      <button class="hr-tab" type="button" role="tab" aria-selected="false" aria-controls="v-parts">Доли и структура</button>
+      <button class="hr-tab" type="button" role="tab" aria-selected="false" aria-controls="v-tables">Таблицы</button>
+      <button class="hr-tab" type="button" role="tab" aria-selected="false" aria-controls="v-kpi">KPI</button>
+      <button class="hr-tab" type="button" role="tab" aria-selected="false" aria-controls="v-filters">Фильтры и навигация</button>
+      <button class="hr-tab" type="button" role="tab" aria-selected="false" aria-controls="v-ui">Компоненты</button>
+      <button class="hr-tab" type="button" role="tab" aria-selected="false" aria-controls="v-tokens">Цвета и состояния</button>
+    </div>
+    <div class="hr-bar-tools"><div id="hero-period"></div><span class="hr-meta" data-bar-full>прячется при прокрутке</span><span class="hr-scope" tabindex="0">Срез: все</span></div>
+    </div>
+
+    <!-- ================= Графики ================= -->
+    <div class="hr-view" id="v-charts" role="tabpanel">
+      <section class="hr-panel">
+        <div class="hr-panel-head"><div><h2 class="hr-section-title">Линии</h2><p class="hr-muted">Несколько серий, легенда скрывает серии и показывает значения выбранной точки. Последний период неполный: пунктир и подпись. Клик или Enter выбирает период.</p></div>
+          <div class="hr-panel-tools"><span class="hr-badge" data-tone="partial">неполный период</span></div></div>
+        <div id="c-line"></div>
+        <div class="hr-readout" id="c-line-readout"></div>
+        <pre class="hr-code">HRChart.line('#c-line', { labels, series: [{ name, values }], partialFrom: 11, legend: true, readout: '#c-line-readout', onSelect })</pre>
+      </section>
+      <div class="hr-grid-2">
+        <section class="hr-panel">
+          <div class="hr-panel-head"><div><h2 class="hr-section-title">Область</h2><p class="hr-muted">Одна серия рисуется основным цветом. Пропуск в данных — разрыв линии.</p></div></div>
+          <div id="c-area"></div>
+          <pre class="hr-code">HRChart.line(host, { labels, series: [{ name, values, area: true }], height: 's' })</pre>
+        </section>
+        <section class="hr-panel">
+          <div class="hr-panel-head"><div><h2 class="hr-section-title">Линия с отрицательными значениями</h2><p class="hr-muted">Нулевая линия выделена, прогноз — пунктирная серия.</p></div></div>
+          <div id="c-line-neg"></div>
+          <pre class="hr-code">series: [{ name: 'Факт', values }, { name: 'Прогноз', values, dashed: true, color: 'muted' }]</pre>
+        </section>
+      </div>
+      <div class="hr-grid-2">
+        <section class="hr-panel">
+          <div class="hr-panel-head"><div><h2 class="hr-section-title">Столбцы: группы</h2><p class="hr-muted">Подписи значений, штриховка неполного периода, выбранный период подсвечен.</p></div>
+            <div class="hr-panel-tools"><div class="hr-row" role="group" aria-label="Число серий" id="bars-seg"><button class="hr-control" type="button" aria-pressed="false" data-v="1">1</button><button class="hr-control" type="button" aria-pressed="true" data-v="2">2</button><button class="hr-control" type="button" aria-pressed="false" data-v="3">3</button></div></div></div>
+          <div id="c-bars"></div>
+          <pre class="hr-code">HRChart.bars(host, { labels, series, valueLabels: true, partialFrom: 7, selected: 5, legend: true })</pre>
+        </section>
+        <section class="hr-panel">
+          <div class="hr-panel-head"><div><h2 class="hr-section-title">Столбцы: накопление</h2><p class="hr-muted">Отрицательные значения уходят под ноль, над столбцом — итог со знаком.</p></div></div>
+          <div id="c-stack"></div>
+          <pre class="hr-code">HRChart.bars(host, { labels, series, stacked: true, totals: true, legend: true })</pre>
+        </section>
+      </div>
+      <div class="hr-grid-2">
+        <section class="hr-panel">
+          <div class="hr-panel-head"><div><h2 class="hr-section-title">Столбцы: знак значения</h2><p class="hr-muted">Одна серия, цвет по знаку: <code>--hr-sign-pos</code> и <code>--hr-sign-neg</code>.</p></div></div>
+          <div id="c-sign"></div>
+          <pre class="hr-code">series: [{ name, values, signColors: true }], signed: true, valueLabels: true</pre>
+        </section>
+        <section class="hr-panel">
+          <div class="hr-panel-head"><div><h2 class="hr-section-title">Горизонтальные полосы</h2><p class="hr-muted">Слева неинтерактивные строки, справа кликабельные (есть <code>onSelect</code>).</p></div></div>
+          <div class="hr-grid-2"><div id="c-hbars-static"></div><div id="c-hbars"></div></div>
+          <pre class="hr-code">HRChart.hbars(host, { rows: [{ label, value }], onSelect })</pre>
+        </section>
+      </div>
+      <div class="hr-grid-2">
+        <section class="hr-panel">
+          <div class="hr-panel-head"><div><h2 class="hr-section-title">Линия с доверительным интервалом</h2><p class="hr-muted">Полоса вокруг линии — границы оценки. В подсказке значение и интервал.</p></div></div>
+          <div id="c-ci-line"></div>
+          <pre class="hr-code">series: [{ name, values, low: [...], high: [...] }]</pre>
+        </section>
+        <section class="hr-panel">
+          <div class="hr-panel-head"><div><h2 class="hr-section-title">Столбцы с интервалом</h2><p class="hr-muted">«Усы» показывают нижнюю и верхнюю границу для каждого столбца.</p></div></div>
+          <div id="c-ci-bars"></div>
+          <pre class="hr-code">HRChart.bars(host, { labels, series: [{ name, values, low, high }], valueLabels: true })</pre>
+        </section>
+      </div>
+      <div class="hr-grid-2">
+        <section class="hr-panel">
+          <div class="hr-panel-head"><div><h2 class="hr-section-title">Столбцы и линия</h2><p class="hr-muted">Линия поверх столбцов на той же оси: план, среднее или прошлый период.</p></div></div>
+          <div id="c-combo"></div>
+          <pre class="hr-code">HRChart.bars(host, { labels, series, line: { name: 'План', values, dashed: true }, legend: true })</pre>
+        </section>
+        <section class="hr-panel">
+          <div class="hr-panel-head"><div><h2 class="hr-section-title">Структура по периодам, 100%</h2><p class="hr-muted">Накопление в долях: как меняется состав, а не объём.</p></div></div>
+          <div id="c-norm"></div>
+          <pre class="hr-code">HRChart.bars(host, { labels, series, stacked: true, normalize: true, legend: true })</pre>
+        </section>
+      </div>
+      <section class="hr-panel">
+        <div class="hr-panel-head"><div><h2 class="hr-section-title">Точки и пузырьки</h2><p class="hr-muted">Связь двух величин; размер точки — третья. Пунктир — ориентиры по осям. Стрелки ←/→ переходят между точками.</p></div></div>
+        <div id="c-scatter"></div>
+        <pre class="hr-code">HRChart.scatter(host, { points: [{ x, y, size, label, group }], xLabel, yLabel, refX, refY, legend: true })</pre>
+      </section>
+      <section class="hr-panel">
+        <div class="hr-panel-head"><div><h2 class="hr-section-title">Спарклайны</h2><p class="hr-muted">Линия и область. Цвет — слот палитры или метрика. Столбики со знаком показаны в KPI-карточке на вкладке «KPI».</p></div></div>
+        <div class="hr-grid-2" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
+          <div class="hr-sub"><div class="hr-sub-title">Линия <span class="hr-meta">type: 'line'</span></div><div id="c-spark-1"></div></div>
+          <div class="hr-sub"><div class="hr-sub-title">Область <span class="hr-meta">type: 'area', color: 2</span></div><div id="c-spark-2"></div></div>
+          <div class="hr-sub"><div class="hr-sub-title">По метрике <span class="hr-meta">color: 'metric:net'</span></div><div id="c-spark-4"></div></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ================= Доли и структура ================= -->
+    <div class="hr-view" id="v-parts" role="tabpanel" hidden>
+      <div class="hr-grid-2">
+        <section class="hr-panel">
+          <div class="hr-panel-head"><div><h2 class="hr-section-title">Кольца</h2><p class="hr-muted">Несколько независимых долей: у каждой своя дуга от нуля до максимума. В сумме не обязаны давать 100%.</p></div></div>
+          <div id="c-rings"></div>
+          <pre class="hr-code">HRChart.rings(host, { items: [{ name, value }], max: 100 })</pre>
+        </section>
+        <section class="hr-panel">
+          <div class="hr-panel-head"><div><h2 class="hr-section-title">Шкала</h2><p class="hr-muted">Одно значение к максимуму, черта — цель.</p></div></div>
+          <div class="hr-grid-2"><div id="c-gauge-1"></div><div id="c-gauge-2"></div></div>
+          <pre class="hr-code">HRChart.gauge(host, { value, max: 100, target, label })</pre>
+        </section>
+      </div>
+      <div class="hr-grid-2">
+        <section class="hr-panel">
+          <div class="hr-panel-head"><div><h2 class="hr-section-title">Плитки</h2><p class="hr-muted">Площадь по значению. Удобно, когда категорий больше, чем помещается в кольцо.</p></div></div>
+          <div id="c-treemap"></div>
+          <pre class="hr-code">HRChart.treemap(host, { items: [{ name, value }], height: 's' })</pre>
+        </section>
+        <section class="hr-panel">
+          <div class="hr-panel-head"><div><h2 class="hr-section-title">Гантели</h2><p class="hr-muted">Было и стало по каждой строке. С <code>range: true</code> — минимум и максимум.</p></div></div>
+          <div id="c-dumbbell"></div>
+          <pre class="hr-code">HRChart.dumbbell(host, { rows: [{ label, from, to }], fromName, toName })</pre>
+        </section>
+      </div>
+      <div class="hr-grid-2">
+        <section class="hr-panel">
+          <div class="hr-panel-head"><div><h2 class="hr-section-title">Кольцо</h2><p class="hr-muted">Цвета по размеру блока, «Другое» серое и последнее. Клик по строке скрывает категорию.</p></div></div>
+          <div id="c-donut"></div>
+          <pre class="hr-code">HRChart.donut(host, { items: [{ name, value }], center: 'всего', toggle: true })</pre>
+        </section>
+        <section class="hr-panel">
+          <div class="hr-panel-head"><div><h2 class="hr-section-title">Доли</h2><p class="hr-muted">Полоса 100% с легендой.</p></div></div>
+          <div id="c-share"></div>
+          <pre class="hr-code">HRChart.share(host, { parts: [{ name, value }] })</pre>
+          <div class="hr-sub-title" style="margin-top:20px">Диапазон</div>
+          <div id="c-range"></div>
+          <pre class="hr-code">HRChart.range(host, { min: 0, max: 23, from: 6, to: 18, format, onChange })</pre>
+        </section>
+      </div>
+      <div class="hr-grid-2">
+        <section class="hr-panel">
+          <div class="hr-panel-head"><div><h2 class="hr-section-title">Мостик</h2><p class="hr-muted">От начального значения к итоговому. Строки неинтерактивные, пока не задан <code>onSelect</code>.</p></div></div>
+          <div id="c-waterfall"></div>
+          <pre class="hr-code">HRChart.waterfall(host, { start: { name, value }, steps: [{ name, value, group }], end: { name } })</pre>
+        </section>
+        <section class="hr-panel">
+          <div class="hr-panel-head"><div><h2 class="hr-section-title">Воронка</h2><p class="hr-muted">Конверсия к предыдущему этапу и выбывшие считаются сами.</p></div></div>
+          <div id="c-funnel"></div>
+          <pre class="hr-code">HRChart.funnel(host, { stages: [{ name, value, sub }] })</pre>
+        </section>
+      </div>
+      <div class="hr-grid-2">
+        <section class="hr-panel">
+          <div class="hr-panel-head"><div><h2 class="hr-section-title">Пирамида</h2><p class="hr-muted">Две группы по общим категориям.</p></div></div>
+          <div id="c-pyramid"></div>
+          <pre class="hr-code">HRChart.pyramid(host, { rows: [{ label, left, right }], leftName, rightName })</pre>
+          <div class="hr-sub-title" style="margin-top:20px">Сравнение двух групп на одной пирамиде<span class="hr-meta">полоса — выборка, черта — все; доли от своей группы</span></div>
+          <div id="c-pyramid-compare"></div>
+          <pre class="hr-code">HRChart.pyramid(host, { rows: [{ label, left, right, leftRef, rightRef }], leftName, rightName, name, refName, onSelect })</pre>
+        </section>
+        <section class="hr-panel">
+          <div class="hr-panel-head"><div><h2 class="hr-section-title">Таймлайн</h2><p class="hr-muted">События по порядку, цвет точки — слот палитры.</p></div></div>
+          <div id="c-timeline"></div>
+          <pre class="hr-code">HRChart.timeline(host, { items: [{ date, title, text, color }] })</pre>
+        </section>
+      </div>
+    </div>
+
+    <!-- ================= Таблицы ================= -->
+    <div class="hr-view" id="v-tables" role="tabpanel" hidden>
+      <section class="hr-panel">
+        <div class="hr-panel-head"><div><h2 class="hr-section-title">Простая таблица</h2><p class="hr-muted"><code>.hr-table.hr-table-plain</code>: зебра, подсветка строки и столбца, текущая строка — <code>aria-current="true"</code>.</p></div></div>
+        <div class="hr-table-scroll" id="t-plain"></div>
+      </section>
+      <section class="hr-panel">
+        <div class="hr-panel-head"><div><h2 class="hr-section-title">Числа с переходом</h2><p class="hr-muted"><code>.hr-table</code> + <code>data-metric-surface</code>: точка цвета в заголовке, кликабельные числа, сортировка по заголовку.</p></div>
+          <div class="hr-panel-tools"><div class="hr-search"><input id="t-search" type="search" placeholder="Найти группу" aria-label="Поиск по таблице"><button type="button" aria-label="Искать"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg></button></div></div></div>
+        <div class="hr-table-scroll" id="t-data"></div>
+      </section>
+      <section class="hr-panel">
+        <div class="hr-panel-head"><div><h2 class="hr-section-title">Тепловая карта</h2><p class="hr-muted">Одна величина по группам и периодам. Выбранный период подсвечен столбцом, пропуск — прочерк.</p></div></div>
+        <div id="t-heat"></div>
+        <pre class="hr-code">HRChart.heatmap(host, { rows, cols, values, selectedCol: 5, format, onSelect })</pre>
+      </section>
+      <div class="hr-grid-2">
+        <section class="hr-panel">
+          <div class="hr-panel-head"><div><h2 class="hr-section-title">Полосы с ориентиром</h2><p class="hr-muted">Значение, полоса и черта ориентира (медиана или цель).</p></div></div>
+          <div id="t-bullets"></div>
+          <pre class="hr-code">HRChart.bullets(host, { rows: [{ label, value, sub }], better: 'up' })</pre>
+        </section>
+        <section class="hr-panel">
+          <div class="hr-panel-head"><div><h2 class="hr-section-title">Отклонение</h2><p class="hr-muted">Кто выше и ниже ориентира и насколько.</p></div></div>
+          <div id="t-diverge"></div>
+          <pre class="hr-code">HRChart.diverge(host, { rows: [{ label, value }], better: 'down', unit: '%' })</pre>
+        </section>
+      </div>
+      <div class="hr-grid-2">
+        <section class="hr-panel">
+          <div class="hr-panel-head"><div><h2 class="hr-section-title">Тренд в строке</h2><p class="hr-muted">Ячейка <code>HRChart.cell.trend(values)</code> и чип изменения.</p></div></div>
+          <div class="hr-table-scroll" id="t-trend"></div>
+        </section>
+        <section class="hr-panel">
+          <div class="hr-panel-head"><div><h2 class="hr-section-title">Структура в строке</h2><p class="hr-muted">Ячейка <code>HRChart.cell.share(parts)</code>.</p></div></div>
+          <div class="hr-legend" id="t-share-legend" style="margin:0 0 12px"></div>
+          <div class="hr-table-scroll" id="t-share"></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- ================= KPI ================= -->
+    <div class="hr-view" id="v-kpi" role="tabpanel" hidden>
+      <section class="hr-panel">
+        <div class="hr-panel-head"><div><h2 class="hr-section-title">Базовая карточка</h2><p class="hr-muted">Название, значение, пояснение и изменение. Цвет точки — слот палитры (<code>data-series</code>) или метрика (<code>data-hr-metric</code>). Одна карточка в последнем ряду не растягивается.</p></div></div>
+        <div class="hr-kpi-grid" id="k-basic"></div>
+      </section>
+      <section class="hr-panel">
+        <div class="hr-panel-head"><div><h2 class="hr-section-title">С динамикой</h2><p class="hr-muted">Спарклайн внизу карточки: линия, область или столбцы со знаком. Два сравнения и оценка «лучше / хуже».</p></div></div>
+        <div class="hr-kpi-grid" id="k-trend"></div>
+      </section>
+      <section class="hr-panel">
+        <div class="hr-panel-head"><div><h2 class="hr-section-title">С целью и долей</h2><p class="hr-muted">Полоса прогресса с чертой цели (<code>.hr-kpi-progress</code>), мини-кольцо (<code>HRChart.cell.ring</code>) и сравнение с планом (<code>.hr-kpi-compare</code>).</p></div></div>
+        <div class="hr-kpi-grid" id="k-goal"></div>
+      </section>
+      <section class="hr-panel">
+        <div class="hr-panel-head"><div><h2 class="hr-section-title">С разбивкой</h2><p class="hr-muted">Строки под значением (<code>.hr-kpi-rows</code>): из чего складывается показатель.</p></div></div>
+        <div class="hr-kpi-grid" id="k-rows"></div>
+      </section>
+      <section class="hr-panel">
+        <div class="hr-panel-head"><div><h2 class="hr-section-title">Строки рядом с графиком</h2><p class="hr-muted">Те же строки в <code>.hr-sub</code>: пояснение <code>&lt;small&gt;</code> под названием, итог <code>[data-total]</code> под линией. Так показывают, как одно число переходит в другое.</p></div></div>
+        <div class="hr-grid-2">
+          <div class="hr-sub"><div class="hr-sub-title">Сверка <span class="hr-meta">расходятся на 18</span></div><div class="hr-kpi-rows">
+            <button type="button" class="hr-kpi-row"><span>Изменение за период<small>все события</small></span><b>−85</b></button>
+            <button type="button" class="hr-kpi-row"><span>Пришли в первый день<small>уже в снимке на начало</small></span><b>−2</b></button>
+            <button type="button" class="hr-kpi-row"><span>Ушли в последний день<small>ещё в снимке на конец</small></span><b>+19</b></button>
+            <button type="button" class="hr-kpi-row" data-total><span>Разница снимков<small>1 277 на конец − 1 344 на начало</small></span><b>−67</b></button>
+            <button type="button" class="hr-kpi-row"><span>Снимок на начало</span><b>1 344</b></button>
+          </div></div>
+          <div class="hr-sub"><div class="hr-sub-title">Кто участвовал <span class="hr-meta">сотрудники</span></div><div class="hr-kpi-rows">
+            <button type="button" class="hr-kpi-row"><span>Все участники</span><b>191</b></button>
+            <button type="button" class="hr-kpi-row"><span>Добавились</span><b>51</b></button>
+            <button type="button" class="hr-kpi-row" disabled><span>Без изменения</span><b>0</b></button>
+          </div></div>
+        </div>
+      </section>
+      <section class="hr-panel">
+        <div class="hr-panel-head"><div><h2 class="hr-section-title">Размеры</h2><p class="hr-muted">Главная карточка <code>data-size="hero"</code>, широкая <code>"wide"</code> и компактная строка <code>"compact"</code>.</p></div></div>
+        <div class="hr-kpi-grid" id="k-hero"></div>
+        <div class="hr-sub-title" style="margin-top:20px">Компактные <span class="hr-meta">data-size="compact"</span></div>
+        <div class="hr-kpi-grid" id="k-compact"></div>
+      </section>
+      <section class="hr-panel">
+        <div class="hr-panel-head"><div><h2 class="hr-section-title">Текстовые карточки</h2><p class="hr-muted"><code>.hr-text-grid &gt; .hr-text-card</code>: тот же вид, что у KPI, но главное — текст, число стоит внизу. Для рейтингов формулировок: вопросы, причины, темы.</p></div></div>
+        <div class="hr-text-grid" id="k-text"></div>
+        <pre class="hr-code">&lt;article class="hr-text-card" data-hr-metric="warning" data-hr-detail tabindex="0" role="button"&gt;
+  &lt;span class="hr-text-card-label"&gt;Метка &lt;span class="hr-meta"&gt;уточнение&lt;/span&gt;&lt;span class="hr-text-card-rank"&gt;1&lt;/span&gt;&lt;/span&gt;
+  &lt;p class="hr-text-card-text"&gt;Текст формулировки&lt;/p&gt;
+  &lt;div class="hr-text-card-foot"&gt;&lt;strong class="hr-text-card-value"&gt;11,4%&lt;/strong&gt;&lt;span class="hr-text-card-sub"&gt;4 из 35&lt;/span&gt;&lt;/div&gt;
+  ${HRChart.cell.progress(11.4)}
+&lt;/article&gt;</pre>
+      </section>
+      <section class="hr-panel">
+        <div class="hr-panel-head"><div><div class="hr-title-row"><h2 class="hr-section-title">Состояния</h2><button class="hr-help-link" type="button" data-hr-open="#dlg">Как считать</button></div><p class="hr-muted">Кликабельная (<code>data-hr-detail</code>), с подсказкой «Как считать», с тоном значения (<code>data-tone</code>), неполный период, нет данных (<code>data-empty</code>).</p></div></div>
+        <div class="hr-kpi-grid" id="k-states"></div>
+      </section>
+    </div>
+
+    <!-- ================= Фильтры и навигация ================= -->
+    <div class="hr-view" id="v-filters" role="tabpanel" hidden>
+      <section class="hr-panel">
+        <div class="hr-panel-head"><div><h2 class="hr-section-title">Переключение разделов</h2><p class="hr-muted">Верхняя и боковая навигация — один компонент <code>.hr-tabs</code> с кнопками <code>.hr-tab</code>. Боковая отличается только атрибутом <code>aria-orientation="vertical"</code>. Работают стрелки, Home и End.</p></div></div>
+        <div class="hr-grid-2">
+          <div class="hr-sub">
+            <div class="hr-sub-title">Верхняя <span class="hr-meta">.hr-tabs</span></div>
+            <div class="hr-tabs" data-static role="tablist" aria-label="Пример верхней навигации">
+              <button class="hr-tab" type="button" role="tab" aria-selected="true" aria-controls="nt-1">Обзор</button>
+              <button class="hr-tab" type="button" role="tab" aria-selected="false" aria-controls="nt-2">Динамика <span class="hr-badge">12</span></button>
+              <button class="hr-tab" type="button" role="tab" aria-selected="false" aria-controls="nt-3">Детали</button>
+              <button class="hr-tab" type="button" role="tab" aria-selected="false" aria-controls="nt-4" disabled>Скоро</button>
+            </div>
+            <div class="hr-view" id="nt-1" role="tabpanel" style="margin-top:14px"><div class="hr-empty" data-compact><b>Раздел «Обзор»</b><p>Содержимое первого раздела.</p></div></div>
+            <div class="hr-view" id="nt-2" role="tabpanel" style="margin-top:14px" hidden><div class="hr-empty" data-compact><b>Раздел «Динамика»</b><p>Содержимое второго раздела.</p></div></div>
+            <div class="hr-view" id="nt-3" role="tabpanel" style="margin-top:14px" hidden><div class="hr-empty" data-compact><b>Раздел «Детали»</b><p>Содержимое третьего раздела.</p></div></div>
+            <div class="hr-view" id="nt-4" role="tabpanel" hidden></div>
+          </div>
+          <div class="hr-sub">
+            <div class="hr-sub-title">Боковая <span class="hr-meta">.hr-tabs[aria-orientation="vertical"]</span></div>
+            <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start">
+              <div class="hr-tabs" role="tablist" aria-orientation="vertical" style="flex:0 1 200px" aria-label="Пример боковой навигации">
+                <button class="hr-tab" type="button" role="tab" aria-selected="true" aria-controls="ns-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>Обзор</button>
+                <button class="hr-tab" type="button" role="tab" aria-selected="false" aria-controls="ns-2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16M8 15l4-5 3 3 4-6"/></svg>Динамика <span class="hr-badge">12</span></button>
+                <button class="hr-tab" type="button" role="tab" aria-selected="false" aria-controls="ns-3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 6h14M5 12h14M5 18h9"/></svg>Детали</button>
+                <button class="hr-tab" type="button" role="tab" aria-selected="false" aria-controls="ns-4" disabled>Скоро</button>
+              </div>
+              <div style="flex:1 1 220px;min-width:0">
+                <div class="hr-view" id="ns-1" role="tabpanel"><div class="hr-empty" data-compact><b>Раздел «Обзор»</b><p>Содержимое первого раздела.</p></div></div>
+                <div class="hr-view" id="ns-2" role="tabpanel" hidden><div class="hr-empty" data-compact><b>Раздел «Динамика»</b><p>Содержимое второго раздела.</p></div></div>
+                <div class="hr-view" id="ns-3" role="tabpanel" hidden><div class="hr-empty" data-compact><b>Раздел «Детали»</b><p>Содержимое третьего раздела.</p></div></div>
+                <div class="hr-view" id="ns-4" role="tabpanel" hidden></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="hr-panel">
+        <div class="hr-panel-head"><div><h2 class="hr-section-title">Боковой фильтр по оргструктуре</h2><p class="hr-muted">Дерево <code>HRUI.tree</code>: отметка узла выбирает всё внутри, частичный выбор показан чертой, поиск раскрывает совпадения. Пустой выбор означает «без ограничения». Ниже в той же панели — плоский список.</p></div></div>
+        <div class="hr-layout">
+          <aside class="hr-sidebar" style="position:static;max-height:none">
+            <h2 class="hr-section-title">Фильтры <span class="hr-badge" data-tone="accent" id="f-count" hidden>0</span></h2>
+            <details class="hr-org-filter" open><summary>Оргструктура <span class="hr-meta" id="f-tree-count">все</span></summary>
+              <div class="hr-org-filter-body" id="f-tree"></div></details>
+            <details class="hr-org-filter"><summary>Категория <span class="hr-meta" id="f-flat-count">все</span></summary>
+              <div class="hr-org-filter-body"><div class="hr-org-options" id="f-flat"></div></div></details>
+            <button class="hr-reset" id="f-reset" type="button">Сбросить фильтры</button>
+          </aside>
+          <div class="hr-main">
+            <div class="hr-sub">
+              <div class="hr-sub-title">Выбранный срез</div>
+              <div class="hr-chips" id="f-chips"></div>
+            </div>
+            <div class="hr-sub"><div class="hr-sub-title">Данные по выбору <span class="hr-meta" id="f-total"></span></div><div id="f-result"></div></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="hr-panel">
+        <div class="hr-panel-head"><div><h2 class="hr-section-title">Временной фильтр</h2><p class="hr-muted"><code>HRUI.period</code>. В строке один контрол: стрелки переходят к соседнему периоду, кнопка показывает выбранный и раскрывает панель. В панели период выбирается одним нажатием: годы идут строками, свежие сверху. Недоступные периоды приглушены, неполные обведены пунктиром. Такой же фильтр стоит в шапке страницы.</p></div></div>
+        <div class="hr-catalog">
+          <div class="hr-field"><span class="hr-field-label">Все виды и быстрые периоды</span><div id="f-period-full"></div><code>modes: все, fiscalStart: 10, presets</code></div>
+          <div class="hr-field"><span class="hr-field-label">Квартал, год и диапазон кварталов</span><div id="f-period-short"></div><code>modes: ['quarter', 'year', 'range'], rangeStep: 'quarter', presets: [{ label: 'Весь период', all: true }]</code></div>
+          <div class="hr-field"><span class="hr-field-label">Только месяц</span><div id="f-period-month"></div><code>modes: ['month']</code></div>
+        </div>
+        <p class="hr-meta" id="period-log" style="margin-top:14px">Выберите период: здесь появится событие <code>hr-period</code>.</p>
+        <div class="hr-grid-2" style="margin-top:16px">
+          <div class="hr-sub"><div class="hr-sub-title">Панель без кнопки <span class="hr-meta">inline: true — для боковой панели фильтров</span></div><div id="f-period-inline"></div></div>
+          <div class="hr-sub"><div class="hr-sub-title">Как подключить</div>
+            <pre class="hr-code">HRUI.period('#period', {
+  modes: ['quarter', 'year', 'month', 'range', 'dates'],
+  min: '2025-01', max: '2026-11', partial: true,
+  fiscalStart: 10,
+  presets: [{ label: '3 месяца', months: 3 }, { label: 'Всё время', all: true }],
+  onChange: ({ from, to, label, basis }) => … })</pre></div>
+        </div>
+      </section>
+
+      <section class="hr-panel">
+        <div class="hr-panel-head"><div><h2 class="hr-section-title">Выпадающие фильтры</h2><p class="hr-muted"><code>details.hr-dropdown[data-hr-filter]</code>. Заданный фильтр подсвечен. Закрываются по Escape и клику мимо, стрелки ходят по пунктам.</p></div></div>
+        <div class="hr-catalog">
+          <div class="hr-field"><span class="hr-field-label">Один выбор</span>
+            <details class="hr-dropdown" data-hr-filter="single"><summary><span class="hr-dropdown-label">Сортировка</span><strong class="hr-dropdown-value">По умолчанию</strong></summary><div class="hr-dropdown-menu"><button type="button" class="hr-dropdown-option" data-hr-option="По умолчанию" aria-pressed="true">По умолчанию</button><button type="button" class="hr-dropdown-option" data-hr-option="По убыванию" aria-pressed="false">По убыванию</button><button type="button" class="hr-dropdown-option" data-hr-option="По алфавиту" aria-pressed="false">По алфавиту</button></div></details>
+            <code>data-hr-filter="single"</code></div>
+          <div class="hr-field"><span class="hr-field-label">Несколько</span>
+            <details class="hr-dropdown" data-hr-filter="multiple" data-all-label="Все"><summary><span class="hr-dropdown-label">Категория</span><strong class="hr-dropdown-value">Все</strong></summary><div class="hr-dropdown-menu" id="dd-multi"></div></details>
+            <code>data-hr-filter="multiple"</code></div>
+          <div class="hr-field"><span class="hr-field-label">С поиском по пунктам</span>
+            <details class="hr-dropdown" data-hr-filter="multiple" data-all-label="Все"><summary><span class="hr-dropdown-label">Группа</span><strong class="hr-dropdown-value">Все</strong></summary><div class="hr-dropdown-menu" id="dd-search"></div></details>
+            <code>input[data-hr-search]</code></div>
+          <div class="hr-field"><span class="hr-field-label">Уже задан</span>
+            <details class="hr-dropdown" data-hr-filter="single"><summary><span class="hr-dropdown-label">Период</span><strong class="hr-dropdown-value">Год</strong></summary><div class="hr-dropdown-menu"><button type="button" class="hr-dropdown-option" data-hr-option="Квартал" aria-pressed="false">Квартал</button><button type="button" class="hr-dropdown-option" data-hr-option="Год" aria-pressed="true">Год</button><hr><button type="button" class="hr-dropdown-option" data-hr-option="Всё время" aria-pressed="false">Всё время</button></div></details>
+            <code>.hr-dropdown.is-set</code></div>
+        </div>
+        <p class="hr-meta" id="dd-log" style="margin-top:14px">Измените любой фильтр: здесь появится событие <code>hr-filter</code>.</p>
+      </section>
+
+      <section class="hr-panel">
+        <div class="hr-panel-head"><div><h2 class="hr-section-title">Переключатели и поля</h2><p class="hr-muted">Один вид у периода, сегментов и вкладок: дорожка и выбранная пилюля. Событие <code>hr-change</code> приходит с группы.</p></div></div>
+        <div class="hr-catalog">
+          <div class="hr-field"><span class="hr-field-label">Период: год и квартал</span>
+            <div class="hr-row"><select class="hr-select" aria-label="Год"><option>Y2</option><option>Y1</option></select>
+              <div class="hr-row" role="group" aria-label="Квартал"><button class="hr-period" type="button" aria-pressed="false" data-v="1">I</button><button class="hr-period" type="button" aria-pressed="true" data-v="2">II</button><button class="hr-period" type="button" aria-pressed="false" data-v="3">III <small>неполн.</small></button><button class="hr-period" type="button" aria-pressed="false" data-v="4" disabled>IV</button></div></div>
+            <code>.hr-select + .hr-period</code></div>
+          <div class="hr-field"><span class="hr-field-label">Сегменты</span>
+            <div class="hr-row" role="group" aria-label="Вид"><button class="hr-control" type="button" aria-pressed="true" data-v="a">Вариант A</button><button class="hr-control" type="button" aria-pressed="false" data-v="b">Вариант B</button><button class="hr-control" type="button" aria-pressed="false" data-v="c">Вариант C</button></div>
+            <code>.hr-control[aria-pressed]</code></div>
+          <div class="hr-field"><span class="hr-field-label">Сегменты со счётчиком</span>
+            <div class="hr-row" role="group" aria-label="Статус"><button class="hr-control" type="button" aria-pressed="true" data-v="all">Все <span class="hr-badge">48</span></button><button class="hr-control" type="button" aria-pressed="false" data-v="open">Открытые <span class="hr-badge">31</span></button><button class="hr-control" type="button" aria-pressed="false" data-v="done">Закрытые <span class="hr-badge">17</span></button></div>
+            <code>.hr-control > .hr-badge</code></div>
+          <div class="hr-field"><span class="hr-field-label">Диапазон</span>
+            <div id="f-range" style="width:100%;max-width:280px"></div>
+            <code>HRChart.range</code></div>
+          <div class="hr-field"><span class="hr-field-label">Тумблер</span>
+            <label class="hr-switch"><input type="checkbox" role="switch" checked> Показывать прогноз</label>
+            <label class="hr-switch"><input type="checkbox" role="switch"> Только изменения</label>
+            <code>input[role="switch"]</code></div>
+          <div class="hr-field"><span class="hr-field-label">Чекбоксы и радио</span>
+            <div class="hr-row"><label class="hr-row"><input type="checkbox" checked> Группа A</label><label class="hr-row"><input type="checkbox"> Группа B</label></div>
+            <div class="hr-row"><label class="hr-row"><input type="radio" name="f-radio" checked> Сумма</label><label class="hr-row"><input type="radio" name="f-radio"> Доля</label></div>
+            <code>input[type=checkbox], input[type=radio]</code></div>
+          <div class="hr-field"><span class="hr-field-label">Поиск и поле</span>
+            <div class="hr-search"><input type="search" placeholder="Найти" aria-label="Поиск"><button type="button" aria-label="Искать"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg></button></div>
+            <code>.hr-search, .hr-input</code></div>
+          <div class="hr-field"><span class="hr-field-label">Выбранные фильтры и сброс</span>
+            <div class="hr-chips"><button class="hr-chip" type="button" aria-label="Убрать фильтр: Группа 1">Группа 1</button><button class="hr-chip" type="button" aria-label="Убрать фильтр: Категория 2">Категория 2</button><button class="hr-reset" type="button">Сбросить</button></div>
+            <code>.hr-chips > button.hr-chip, .hr-reset</code></div>
+        </div>
+        <p class="hr-meta" id="seg-log" style="margin-top:14px">Переключите сегмент или период: здесь появится событие <code>hr-change</code>.</p>
+      </section>
+    </div>
+
+    <!-- ================= Компоненты ================= -->
+    <div class="hr-view" id="v-ui" role="tabpanel" hidden>
+      <section class="hr-panel">
+        <div class="hr-panel-head"><div><h2 class="hr-section-title">Кнопки и выбор</h2><p class="hr-muted">У каждого типа один вид. Название класса под образцом.</p></div></div>
+        <div class="hr-catalog">
+          <div><div class="hr-stage"><button class="hr-button" type="button">Кнопка</button></div><div class="hr-name">Обычная<code>.hr-button</code></div></div>
+          <div><div class="hr-stage"><button class="hr-button" data-variant="primary" type="button">Главное действие</button></div><div class="hr-name">Главная<code>.hr-button[data-variant="primary"]</code></div></div>
+          <div><div class="hr-stage"><button class="hr-help-link" type="button" data-hr-open="#dlg">Как считать</button></div><div class="hr-name">Ссылка-подсказка<code>.hr-help-link</code></div></div>
+          <div><div class="hr-stage"><button class="hr-icon-button" type="button" aria-label="Пример"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button><button class="hr-reset" type="button">Сбросить</button></div><div class="hr-name">Иконка и сброс<code>.hr-icon-button, .hr-reset</code></div></div>
+          <div><div class="hr-stage"><div class="hr-row" role="group" aria-label="Период"><button class="hr-period" type="button" aria-pressed="false">I</button><button class="hr-period" type="button" aria-pressed="true">II</button><button class="hr-period" type="button" aria-pressed="false">III</button><button class="hr-period" type="button" aria-pressed="false" disabled>IV</button></div></div><div class="hr-name">Период<code>.hr-row[role=group] > .hr-period</code></div></div>
+          <div><div class="hr-stage"><div class="hr-row" role="group" aria-label="Вид"><button class="hr-control" type="button" aria-pressed="true" data-v="a">Вариант A</button><button class="hr-control" type="button" aria-pressed="false" data-v="b">Вариант B</button></div></div><div class="hr-name">Переключатель<code>.hr-control[aria-pressed]</code></div></div>
+          <div><div class="hr-stage"><select class="hr-select" aria-label="Год"><option>2026</option><option>2025</option></select><input class="hr-input" placeholder="Текст" aria-label="Поле ввода" style="width:120px"></div><div class="hr-name">Селект и поле<code>.hr-select, .hr-input</code></div></div>
+          <div><div class="hr-stage"><label class="hr-row"><input type="checkbox" checked> Чекбокс</label><span class="hr-scope">Срез: все</span></div><div class="hr-name">Чекбокс и плашка среза<code>input[type=checkbox], .hr-scope</code></div></div>
+          <div><div class="hr-stage"><span class="hr-badge">обычный</span><span class="hr-badge" data-tone="good">лучше</span><span class="hr-badge" data-tone="bad">хуже</span><span class="hr-badge" data-tone="warn">внимание</span><span class="hr-badge" data-tone="accent">новое</span><span class="hr-badge" data-tone="partial">неполный</span></div><div class="hr-name">Бейджи<code>.hr-badge[data-tone]</code></div></div>
+          <div><div class="hr-stage"><div class="hr-legend" style="margin:0"><button type="button" class="hr-series" data-shape="line" aria-pressed="true" data-series="1"><i></i>Серия A</button><button type="button" class="hr-series" data-shape="dash" aria-pressed="false" style="--c:var(--hr-color-muted)"><i></i>Серия B</button></div></div><div class="hr-name">Легенда<code>.hr-legend > .hr-series</code></div></div>
+        </div>
+      </section>
+
+      <section class="hr-panel">
+        <div class="hr-panel-head"><div><h2 class="hr-section-title">Детализация</h2><p class="hr-muted">Два универсальных экрана, которые описываются данными: список элементов и карточка элемента. Из списка открывается карточка, из карточки — связанные элементы; «Назад» и крошки появляются сами. Что это за элемент (сотрудник, заявка, подразделение), библиотеке неважно.</p></div>
+          <div class="hr-panel-tools"><div class="hr-row" role="group" aria-label="Вид детализации" id="detail-mode"><button class="hr-control" type="button" aria-pressed="true" data-v="screen">Новым экраном</button><button class="hr-control" type="button" aria-pressed="false" data-v="panel">Панель справа</button></div></div></div>
+        <div class="hr-row">
+          <button class="hr-button" data-variant="primary" type="button" id="detail-list">Список элементов</button>
+          <button class="hr-button" type="button" id="detail-card">Карточка элемента</button>
+        </div>
+        <div class="hr-grid-2" style="margin-top:16px">
+          <div class="hr-sub"><div class="hr-sub-title">Что может быть в списке <span class="hr-meta">типы столбцов</span></div>
+            <p class="hr-muted" style="font-size:13px">Название со ссылкой на карточку, пояснением и путём, текст, число, дата, статус, изменение, полоса прогресса с целью, мини-линия, состав, метки, события с датой. Поиск, сортировка по заголовку и кнопки действий — сверху.</p>
+            <pre class="hr-code">HRUI.detail.open(HRUI.detail.list({ title, sub, rows,
+  columns: [{ key: 'name', title: 'Объект', type: 'title' }, { key: 'value', title: 'Значение', type: 'number' }, …],
+  onOpen: row => HRUI.detail.card({ … }) }))</pre></div>
+          <div class="hr-sub"><div class="hr-sub-title">Что может быть в карточке <span class="hr-meta">типы блоков</span></div>
+            <p class="hr-muted" style="font-size:13px">Статус, метки и путь в шапке, ключевые числа, поля со ссылками на связанные элементы, любой график библиотеки, строки «название — значение», полосы с целью, события, вложенная таблица, список связанных элементов, текст.</p>
+            <pre class="hr-code">HRUI.detail.card({ title, sub, status: { text, tone }, path, blocks: [
+  { type: 'kpis', items }, { type: 'fields', items }, { type: 'chart', chart: 'line', options },
+  { type: 'rows', items }, { type: 'table', columns, rows }, { type: 'links', items } ] })</pre></div>
+        </div>
+      </section>
+
+      <div class="hr-grid-2">
+        <section class="hr-panel">
+          <div class="hr-panel-head"><div><h2 class="hr-section-title">Диалоги, подсказки, уведомления</h2><p class="hr-muted">Диалог — нативный <code>dialog</code>, открывается атрибутом <code>data-hr-open</code>. Детализация описана блоком выше.</p></div></div>
+          <div class="hr-row">
+            <button class="hr-button" type="button" data-hr-open="#dlg">Диалог</button>
+            <button class="hr-button" type="button" id="detail-btn">Детализация</button>
+            <button class="hr-button" type="button" id="toast-btn">Уведомление</button>
+            <button class="hr-button" type="button" id="tip-btn">Подсказка при наведении</button>
+          </div>
+          <pre class="hr-code">HRChart.bindTip(el, () => HRChart.tipHtml('Заголовок', [['var(--hr-color-1)', 'Серия A', '42']], 'примечание'))
+HRUI.toast('Готово')</pre>
+        </section>
+        <section class="hr-panel">
+          <div class="hr-panel-head"><div><h2 class="hr-section-title">Пустые состояния</h2><p class="hr-muted">Блок <code>.hr-empty</code>; графики показывают его сами, когда данных нет.</p></div></div>
+          <div class="hr-empty"><b>Нет данных</b><p>Для выбранных условий значений нет. Измените период или фильтры.</p></div>
+          <div class="hr-sub-title" style="margin-top:16px">График без данных</div>
+          <div id="c-empty"></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- ================= Цвета и состояния ================= -->
+    <div class="hr-view" id="v-tokens" role="tabpanel" hidden>
+      <section class="hr-panel">
+        <div class="hr-panel-head"><div><h2 class="hr-section-title">Палитра</h2><p class="hr-muted">Цвета идут по порядку добавления: 1 — основной, 2 — второй, дальше дополнительные. Серии графика получают их по порядку, блоки кольца и долей — по размеру.</p></div></div>
+        <div class="hr-palette" id="palette"></div>
+      </section>
+      <section class="hr-panel">
+        <div class="hr-panel-head"><div><h2 class="hr-section-title">Карта метрик</h2><p class="hr-muted">Отдельный редактируемый блок в начале файла стилей: какая метрика на какой цвет палитры ссылается. Привязка необязательна: без неё график рисуется основным цветом.</p></div></div>
+        <div class="hr-palette" id="metrics"></div>
+        <div class="hr-grid-2" style="margin-top:20px">
+          <div class="hr-sub"><div class="hr-sub-title">Без метрики <span class="hr-meta">основной цвет</span></div><div id="c-m-none"></div></div>
+          <div class="hr-sub"><div class="hr-sub-title">С метрикой <span class="hr-meta">color: 'metric:hire'</span></div><div id="c-m-hire"></div></div>
+        </div>
+      </section>
+      <section class="hr-panel">
+        <div class="hr-panel-head"><div><h2 class="hr-section-title">Цвета текста</h2><p class="hr-muted">Чем пишут числа и подписи. У каждого цвета палитры свой цвет текста <code>--hr-color-N-ink</code>, подобранный для чтения на белом. Оценки «лучше», «хуже» и «внимание» своих цветов не имеют: они ссылаются на зелёный, оранжевый и жёлтый.</p></div></div>
+        <div class="hr-palette" id="inks"></div>
+      </section>
+      <section class="hr-panel">
+        <div class="hr-panel-head"><div><h2 class="hr-section-title">Тепловая шкала и оценки</h2><p class="hr-muted"><code>--hr-heat-0…5</code>, <code>--hr-good-*</code>, <code>--hr-bad-*</code>, <code>--hr-warn-*</code>, знак значения <code>--hr-sign-pos / neg</code>.</p></div></div>
+        <div class="hr-palette" id="scales"></div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<dialog class="hr-dialog" id="dlg" data-eyebrow="Как считать" aria-labelledby="dlg-title">
+  <form method="dialog"><button class="hr-icon-button" aria-label="Закрыть"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></form>
+  <h2 id="dlg-title">Заголовок диалога</h2>
+  <p>Короткое объяснение: что показывает показатель и как он получен. Диалог закрывается кнопкой, клавишей Escape и кликом по фону.</p>
+  <div class="hr-example">Было 100, стало 112. Изменение: +12.</div>
+</dialog>
+
+
+
+<script src="../assets/hr-charts.js"></script>
+<script src="../assets/hr-ui.js"></script>
+<script src="demo_data.js"></script>
+<script src="demo.js"></script>
+</body>
+</html>
