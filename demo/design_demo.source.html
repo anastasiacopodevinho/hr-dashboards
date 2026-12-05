@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Дизайн-система — библиотека графиков и компонентов</title>
 <link rel="stylesheet" href="../assets/fonts/fonts.css">
-<script>try { const t = new URLSearchParams(location.search).get('theme') || localStorage.getItem('hr-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+<script>try { const t = new URLSearchParams(location.search).get('theme') || localStorage.getItem('hr-theme'); document.documentElement.dataset.theme = t || 'dark'; } catch (e) { document.documentElement.dataset.theme = 'dark'; }</script>
 <link rel="stylesheet" href="../assets/hr-styles.css">
 </head>
 <body class="hr-dashboard">
@@ -33,7 +33,9 @@
       <button class="hr-tab" type="button" role="tab" aria-selected="false" aria-controls="v-ui">Компоненты</button>
       <button class="hr-tab" type="button" role="tab" aria-selected="false" aria-controls="v-tokens">Цвета и состояния</button>
     </div>
-    <div class="hr-bar-tools"><div id="hero-period"></div><span class="hr-meta" data-bar-full>прячется при прокрутке</span><span class="hr-scope" tabindex="0">Срез: все</span></div>
+    <div class="hr-bar-tools"><span class="hr-bar-label">Период</span><div id="hero-period"></div></div>
+    <div class="hr-bar-filters"><details class="hr-dropdown" data-hr-filter="multiple" data-all-label="Все"><summary><span class="hr-dropdown-label">Категория</span><strong class="hr-dropdown-value">Все</strong></summary><div class="hr-dropdown-menu"><label class="hr-dropdown-option"><input type="checkbox" data-hr-option="Альфа" value="Альфа"><span>Альфа</span></label><label class="hr-dropdown-option"><input type="checkbox" data-hr-option="Бета" value="Бета"><span>Бета</span></label><label class="hr-dropdown-option"><input type="checkbox" data-hr-option="Гамма" value="Гамма"><span>Гамма</span></label><hr><button type="button" class="hr-dropdown-option" data-hr-clear>Очистить</button></div></details><details class="hr-dropdown" data-hr-filter="multiple" data-all-label="Все"><summary><span class="hr-dropdown-label">Тип</span><strong class="hr-dropdown-value">Все</strong></summary><div class="hr-dropdown-menu"><label class="hr-dropdown-option"><input type="checkbox" data-hr-option="Первый" value="Первый"><span>Первый</span></label><label class="hr-dropdown-option"><input type="checkbox" data-hr-option="Второй" value="Второй"><span>Второй</span></label><hr><button type="button" class="hr-dropdown-option" data-hr-clear>Очистить</button></div></details><details class="hr-dropdown" data-hr-filter="multiple" data-all-label="Все"><summary><span class="hr-dropdown-label">Причина</span><strong class="hr-dropdown-value">Все</strong></summary><div class="hr-dropdown-menu"><label class="hr-dropdown-option"><input type="checkbox" data-hr-option="Новая" value="Новая"><span>Новая</span></label><label class="hr-dropdown-option"><input type="checkbox" data-hr-option="Замена" value="Замена"><span>Замена</span></label><label class="hr-dropdown-option"><input type="checkbox" data-hr-option="Расширение" value="Расширение"><span>Расширение</span></label><hr><button type="button" class="hr-dropdown-option" data-hr-clear>Очистить</button></div></details><details class="hr-dropdown" data-hr-filter="multiple" data-all-label="Все"><summary><span class="hr-dropdown-label">Уровень</span><strong class="hr-dropdown-value">Все</strong></summary><div class="hr-dropdown-menu"><label class="hr-dropdown-option"><input type="checkbox" data-hr-option="Младший" value="Младший"><span>Младший</span></label><label class="hr-dropdown-option"><input type="checkbox" data-hr-option="Средний" value="Средний"><span>Средний</span></label><label class="hr-dropdown-option"><input type="checkbox" data-hr-option="Старший" value="Старший"><span>Старший</span></label><hr><button type="button" class="hr-dropdown-option" data-hr-clear>Очистить</button></div></details><details class="hr-dropdown" data-hr-filter="multiple" data-all-label="Все"><summary><span class="hr-dropdown-label">Канал</span><strong class="hr-dropdown-value">Все</strong></summary><div class="hr-dropdown-menu"><label class="hr-dropdown-option"><input type="checkbox" data-hr-option="Сайт" value="Сайт"><span>Сайт</span></label><label class="hr-dropdown-option"><input type="checkbox" data-hr-option="Рекомендация" value="Рекомендация"><span>Рекомендация</span></label><label class="hr-dropdown-option"><input type="checkbox" data-hr-option="Агентство" value="Агентство"><span>Агентство</span></label><hr><button type="button" class="hr-dropdown-option" data-hr-clear>Очистить</button></div></details><details class="hr-dropdown" data-hr-filter="multiple" data-all-label="Все"><summary><span class="hr-dropdown-label">Статус</span><strong class="hr-dropdown-value">Все</strong></summary><div class="hr-dropdown-menu"><label class="hr-dropdown-option"><input type="checkbox" data-hr-option="Открыт" value="Открыт"><span>Открыт</span></label><label class="hr-dropdown-option"><input type="checkbox" data-hr-option="Закрыт" value="Закрыт"><span>Закрыт</span></label><hr><button type="button" class="hr-dropdown-option" data-hr-clear>Очистить</button></div></details></div>
+    <div class="hr-bar-scope"><span class="hr-scope" tabindex="0">Срез: все</span></div>
     </div>
 
     <!-- ================= Графики ================= -->
@@ -174,6 +176,19 @@
           <pre class="hr-code">HRChart.funnel(host, { stages: [{ name, value, sub }] })</pre>
         </section>
       </div>
+      <section class="hr-panel">
+        <div class="hr-panel-head"><div><h2 class="hr-section-title">Потоки</h2><p class="hr-muted">Откуда и куда: слева источники, справа получатели, ширина ленты — значение. Наведение подсвечивает ленты узла, нажатие открывает выборку.</p></div></div>
+        <div id="c-flow"></div>
+        <div id="c-flow-through" style="margin-top:16px"></div>
+        <pre class="hr-code">HRChart.flow(host, { from: [{ key, name }], to: [{ key, name, color }], links: [{ from, to, value }], onSelect })
+HRChart.flow(host, { center: { name }, from: [{ key, name, value }], to: [{ key, name, value }], onSelect })</pre>
+      </section>
+      <section class="hr-panel">
+        <div class="hr-panel-head"><div><h2 class="hr-section-title">Скелетоны</h2><p class="hr-muted">Заглушки на время загрузки: повторяют раскладку будущего содержимого, блик выключается при «уменьшить движение».</p></div></div>
+        <div id="sk-kpis"></div>
+        <div class="hr-grid-2" style="margin-top:16px"><div id="sk-chart"></div><div id="sk-table"></div></div>
+        <pre class="hr-code">host.innerHTML = HRUI.skeleton('page' | 'kpis' | 'chart' | 'table' | 'list', { label: 'Загружаем список…', rows: 6 })</pre>
+      </section>
       <div class="hr-grid-2">
         <section class="hr-panel">
           <div class="hr-panel-head"><div><h2 class="hr-section-title">Пирамида</h2><p class="hr-muted">Две группы по общим категориям.</p></div></div>
@@ -249,6 +264,10 @@
       <section class="hr-panel">
         <div class="hr-panel-head"><div><h2 class="hr-section-title">С разбивкой</h2><p class="hr-muted">Строки под значением (<code>.hr-kpi-rows</code>): из чего складывается показатель.</p></div></div>
         <div class="hr-kpi-grid" id="k-rows"></div>
+      </section>
+      <section class="hr-panel">
+        <div class="hr-panel-head"><div><h2 class="hr-section-title">Состав, две величины и два охвата</h2><p class="hr-muted">Главная карточка с кольцом состава (<code>data-size="hero"</code> + <code>HRChart.donut</code>), две величины в одной карточке (<code>.hr-kpi-pair</code>) и одни показатели за период и за всю историю (<code>.hr-kpi-table</code>) с долями кольцами (<code>HRChart.rings</code>).</p></div></div>
+        <div class="hr-kpi-grid" id="k-compose"></div>
       </section>
       <section class="hr-panel">
         <div class="hr-panel-head"><div><h2 class="hr-section-title">Строки рядом с графиком</h2><p class="hr-muted">Те же строки в <code>.hr-sub</code>: пояснение <code>&lt;small&gt;</code> под названием, итог <code>[data-total]</code> под линией. Так показывают, как одно число переходит в другое.</p></div></div>
@@ -353,7 +372,11 @@
         <div class="hr-catalog">
           <div class="hr-field"><span class="hr-field-label">Все виды и быстрые периоды</span><div id="f-period-full"></div><code>modes: все, fiscalStart: 10, presets</code></div>
           <div class="hr-field"><span class="hr-field-label">Квартал, год и диапазон кварталов</span><div id="f-period-short"></div><code>modes: ['quarter', 'year', 'range'], rangeStep: 'quarter', presets: [{ label: 'Весь период', all: true }]</code></div>
+          <div class="hr-field"><span class="hr-field-label">Диапазон: ползунок или месяцы «С — По»</span><div id="f-period-range-month"></div><code>modes: ['month', 'range'], dateStep: 'month' (по умолчанию)</code></div>
+          <div class="hr-field"><span class="hr-field-label">Диапазон: ползунок или точные дни</span><div id="f-period-range-day"></div><code>modes: ['month', 'range'], dateStep: 'day'</code></div>
+          <div class="hr-field"><span class="hr-field-label">Диапазон только датами</span><div id="f-period-range-dates"></div><code>modes: ['range'], rangeViews: ['dates'], dateStep: 'day'</code></div>
           <div class="hr-field"><span class="hr-field-label">Только месяц</span><div id="f-period-month"></div><code>modes: ['month']</code></div>
+          <div class="hr-field"><span class="hr-field-label">Одна дата отчёта (срез на день)</span><div id="f-date"></div><code>HRUI.date('#date', { min, max, onChange })</code></div>
         </div>
         <p class="hr-meta" id="period-log" style="margin-top:14px">Выберите период: здесь появится событие <code>hr-period</code>.</p>
         <div class="hr-grid-2" style="margin-top:16px">

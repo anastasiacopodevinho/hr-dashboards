@@ -199,7 +199,8 @@ body.hr-dashboard {
 /* =========================================================
    3. Каркас: страница, шапка, сайдбар, панель
    ========================================================= */
-.hr-page { position: relative; z-index: 1; max-width: 1480px; margin: 0 auto; padding: 14px 16px 80px; }
+.hr-page { position: relative; z-index: 1; max-width: 1480px; margin: 0 auto; padding: 14px 16px 80px; transition: opacity 220ms var(--hr-ease-out); }
+@starting-style { .hr-page { opacity: 0; } }   /* страница проявляется, а не выскакивает: после скелетона замена не режет глаз; только прозрачность, без сдвига */
 .hr-hero { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px 28px; padding: 22px 4px 18px; }
 .hr-hero h1 { font-weight: 600; font-size: clamp(28px, 3.4vw, var(--hr-text-40)); line-height: 1.05; letter-spacing: -0.025em; margin-top: 4px; }
 .hr-hero .hr-muted { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -255,17 +256,20 @@ body.hr-dashboard {
 .hr-badge { display: inline-flex; align-items: center; flex: none; white-space: nowrap; height: 20px; padding: 0 7px; border-radius: var(--hr-radius-xs); font-size: var(--hr-text-11); font-weight: 600; background: var(--hr-surface-3); color: var(--hr-text); }
 /* Бейджи с тоном устроены одинаково: заливка цветом тона, текст цвета обычного текста.
    Цветного текста нет: жёлтым на белом писать нельзя, а разный текст у разных тонов выглядит несистемно. */
-.hr-badge[data-tone="good"], .hr-badge[data-tone="bad"], .hr-badge[data-tone="warn"], .hr-badge[data-tone="accent"] { color: var(--hr-text); background: color-mix(in srgb, var(--tone) var(--hr-badge-mix, 40%), transparent); }
+/* Длинная подпись в узком месте: data-clip обрезает её многоточием (полный текст — в title); высота строки равна высоте бейджа, текст по центру. */
+.hr-badge[data-clip] { display: block; flex: 0 1 auto; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; line-height: 20px; }
+.hr-badge[data-tone="good"], .hr-badge[data-tone="bad"], .hr-badge[data-tone="warn"], .hr-badge[data-tone="accent"], .hr-badge[data-tone="info"] { color: var(--hr-text); background: color-mix(in srgb, var(--tone) var(--hr-badge-mix, 40%), transparent); }
 .hr-badge[data-tone="good"] { --tone: var(--hr-color-2); }
 .hr-badge[data-tone="bad"] { --tone: var(--hr-color-6); --hr-badge-mix: 34%; }
 .hr-badge[data-tone="warn"] { --tone: var(--hr-color-4); --hr-badge-mix: 55%; }
 .hr-badge[data-tone="accent"] { --tone: var(--hr-color-1); --hr-badge-mix: 24%; }
+.hr-badge[data-tone="info"] { --tone: var(--hr-color-5); --hr-badge-mix: 34%; }
 /* На тёмной поверхности полупрозрачная заливка тона смешивалась с серым фоном в хаки и коричневый.
    Поэтому в тёмной теме и на баннере бейдж с тоном залит чистым цветом палитры, текст на нём тёмный (как у любой цветной заливки). */
 :root[data-theme="dark"] .hr-badge:is([data-tone="good"], [data-tone="bad"], [data-tone="warn"], [data-tone="accent"]),
 .hr-hero[data-banner] .hr-badge:is([data-tone="good"], [data-tone="bad"], [data-tone="warn"], [data-tone="accent"]) { background: var(--tone); color: var(--tone-on); }
 .hr-badge[data-tone="good"] { --tone-on: var(--hr-color-2-on); } .hr-badge[data-tone="bad"] { --tone-on: var(--hr-color-6-on); }
-.hr-badge[data-tone="warn"] { --tone-on: var(--hr-color-4-on); } .hr-badge[data-tone="accent"] { --tone-on: var(--hr-color-1-on); }
+.hr-badge[data-tone="warn"] { --tone-on: var(--hr-color-4-on); } .hr-badge[data-tone="accent"] { --tone-on: var(--hr-color-1-on); } .hr-badge[data-tone="info"] { --tone-on: var(--hr-color-5-on); }
 .hr-demo-flag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: var(--hr-radius-xs); border: 1px dashed var(--hr-line-strong); color: var(--hr-text-3); font-size: var(--hr-text-11); font-weight: 600; }
 
 /* =========================================================
@@ -297,26 +301,44 @@ body.hr-dashboard {
 .hr-tab { height: calc(var(--hr-control-h) - 2px); padding: 0 16px; font-weight: 600; }
 
 /* Закреплённая полоса: вкладки, период, другие глобальные фильтры и подпись среза остаются наверху при прокрутке.
-   Вкладки и фильтры в ней одной высоты (--hr-bar-h). Когда полоса прилипла (HRUI ставит data-stuck), она становится
-   компактнее: ниже контролы, меньше поля, элементы с data-bar-full прячутся. Фон холста закрывает уходящее под неё. */
-.hr-bar { --hr-bar-h: 40px; position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: -8px 0 0; padding: 8px 0; background: var(--hr-canvas); }
+   Три строки: вкладки и период (.hr-bar-tools) — период не переносится, при нехватке места сжимаются и прокручиваются вкладки;
+   фильтры на весь отчёт (.hr-bar-filters) — с левого края в одну строку, остальные открывает кнопка «Показать все»;
+   подпись среза (.hr-bar-scope). Вкладки и фильтры одной высоты (--hr-bar-h). Когда полоса прилипла (HRUI ставит data-stuck),
+   она становится компактнее: ниже контролы, меньше поля; фильтры остаются, прячутся только элементы с data-bar-full.
+   Фон холста закрывает уходящее под неё. */
+.hr-bar { --hr-bar-h: 40px; position: sticky; top: 0; z-index: 20; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; margin: -8px 0 0; padding: 8px 0; background: var(--hr-canvas); }
+.hr-bar > * { grid-column: 1 / -1; min-width: 0; }
+.hr-bar > .hr-tabs { grid-column: 1; justify-self: start; max-width: 100%; }
+.hr-bar > .hr-bar-tools { grid-column: 2; }
 .hr-bar[data-stuck] { --hr-bar-h: 34px; --hr-control-h: 30px; }
 .hr-bar[data-stuck] [data-bar-full] { display: none; }
 .hr-bar[data-stuck] .hr-dropdown-menu { --hr-control-h: 34px; }   /* открытая панель фильтра остаётся обычного размера */
 .hr-bar > .hr-tabs { position: relative; top: auto; height: var(--hr-bar-h); align-items: center; box-shadow: none; }
 .hr-bar > .hr-tabs .hr-tab { height: calc(var(--hr-bar-h) - 8px); min-width: 112px; padding: 0 22px; }
-/* инструменты целиком переходят на вторую строку, если не помещаются рядом с вкладками, и не разъезжаются в столбик */
-.hr-bar-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-left: auto; min-width: 0; flex: 0 1 auto; max-width: 100%; }
+/* период стоит в одной строке с вкладками и не переносится; .hr-bar-label — подпись перед ним (на телефоне скрыта) */
+.hr-bar-tools { display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-end; gap: 8px; white-space: nowrap; }
 .hr-bar-tools > * { flex: none; }
+.hr-bar-label { font-size: var(--hr-text-12); color: var(--hr-text-3); }
+/* строка фильтров: не поместившиеся скрыты (data-hr-over, ставит HRUI), пока не нажата кнопка .hr-bar-more; строка не обрезается,
+   чтобы не обрезались открытые списки, — высоту первой строки ей задаёт HRUI */
+.hr-bar-filters { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 8px; }
+.hr-bar-filters > *, .hr-bar-filters > [data-hr-flat] > * { flex: none; max-width: 100%; }
+.hr-bar-filters > [data-hr-flat] { display: contents; }
+.hr-bar-filters[data-more] { padding-right: calc(var(--hr-bar-more-w, 120px) + 8px); }
+.hr-bar-filters [data-hr-over] { visibility: hidden; }
+.hr-bar-filters > .hr-bar-more { position: absolute; top: 0; right: 0; height: var(--hr-control-h); white-space: nowrap; }
+.hr-bar-filters:empty { display: none; }
 .hr-bar .hr-period-bar { height: var(--hr-bar-h); }
 .hr-dashboard .hr-bar .hr-period-bar :is(.hr-period-step, .hr-dropdown > summary) { height: calc(var(--hr-bar-h) - 8px); }
 .hr-bar .hr-period-step { width: calc(var(--hr-bar-h) - 8px); }
+/* подпись среза — отдельная строка полосы под вкладками и фильтрами, с левого края; остаётся и в прилипшей полосе */
+.hr-bar-scope { min-width: 0; display: flex; justify-content: flex-start; }
 .hr-bar .hr-scope { display: block; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 24px; cursor: default; }
 @media (min-width: 981px) { .hr-layout:has(.hr-bar) .hr-sidebar { top: 8px; max-height: calc(100dvh - 16px); } }
-/* на телефоне инструменты — одна строка под вкладками: длинная подпись среза обрезается, а не уходит на третью строку */
+/* на телефоне раскладка та же: вкладки прокручиваются рядом с периодом, фильтры — одна строка с «Показать все».
+   Подпись перед периодом и второстепенное не показываются; подпись среза обрезается многоточием в своей строке */
 @media (max-width: 640px) {
-  .hr-bar-tools { flex-wrap: nowrap; flex-basis: 100%; justify-content: flex-start; }   /* с края, иначе лишнее уходит за левую границу */
-  .hr-bar-tools > [data-bar-full] { display: none; }                                   /* второстепенное на телефоне не показывается */
+  .hr-bar-tools > :is([data-bar-full], .hr-bar-label) { display: none; }
 }
 .hr-tab .hr-badge { margin-left: 4px; height: 18px; }
 /* Главные вкладки — основная навигация, поэтому ярче остальных переключателей:
@@ -348,6 +370,67 @@ body.hr-dashboard {
 .hr-search button { position: absolute; right: 3px; top: 3px; width: calc(var(--hr-control-h) - 6px); height: calc(var(--hr-control-h) - 6px); border-radius: 50%; display: grid; place-items: center; background: var(--hr-accent); color: var(--hr-on-accent); transition: transform 160ms var(--hr-ease-out); }
 .hr-search button:active { transform: scale(.92); }
 .hr-search button svg { width: 14px; height: 14px; }
+/* Скелетоны (HRUI.skeleton): серые заглушки той же раскладки, что будущее содержимое, с мягким бликом слева направо.
+   Блик выключается при «уменьшить движение». Цвета — от текста темы, поэтому заглушка видна и в светлой, и в тёмной теме. */
+.hr-skeleton { --hr-skel: color-mix(in srgb, var(--hr-text) 7%, transparent); --hr-skel-hi: color-mix(in srgb, var(--hr-text) 14%, transparent); display: grid; gap: 16px; }
+.hr-skel { display: block; flex: none; max-width: 100%; border-radius: var(--hr-radius-xs); background: linear-gradient(90deg, var(--hr-skel) 0%, var(--hr-skel-hi) 45%, var(--hr-skel) 90%); background-size: 260% 100%; animation: hr-skel 1.5s linear infinite; }   /* постоянное движение — линейно, без ускорений */
+@keyframes hr-skel { from { background-position: 100% 0; } to { background-position: -60% 0; } }
+@media (prefers-reduced-motion: reduce) { .hr-skel { animation: none; background: var(--hr-skel); } }
+.hr-skel-hero { height: 150px; border-radius: var(--hr-radius-l); }
+.hr-skeleton[data-kind="page"] .hr-kpi-grid { grid-template-rows: auto; grid-auto-rows: 0; row-gap: 0; overflow: hidden; }   /* один ряд карточек при любой ширине: одинокая карточка во втором ряду выглядела бы ошибкой */
+.hr-skeleton .hr-main { display: grid; gap: 16px; min-width: 0; }
+.hr-skel-line { display: flex; gap: 12px; align-items: center; }
+.hr-skel-card { display: flex; flex-direction: column; gap: 10px; min-height: 190px; padding: 18px; border-radius: var(--hr-radius-m); background: var(--hr-surface); border: 1px solid var(--hr-line); }
+.hr-skel-panel { display: flex; flex-direction: column; gap: 10px; }
+.hr-skel-chart { height: 220px; margin-top: 8px; border-radius: var(--hr-radius-s); }
+.hr-skel-side { display: flex; flex-direction: column; gap: 14px; }
+.hr-skel-rows { display: grid; gap: 0; border: 1px solid var(--hr-line); border-radius: var(--hr-radius-s); overflow: hidden; }
+.hr-skel-row { display: flex; align-items: center; gap: 24px; padding: 16px 14px; }
+.hr-skel-row + .hr-skel-row { border-top: 1px solid var(--hr-line); }
+.hr-skel-row > .hr-skel:not(:first-child) { margin-left: auto; }
+.hr-skel-row > .hr-skel:not(:first-child) ~ .hr-skel { margin-left: 0; }
+.hr-skel-row[data-list] > .hr-skel:nth-child(2) { margin-left: 0; }
+/* Подсказки при вводе (HRUI.suggest): список под полем на его ширину, набранный кусок подсвечен акцентом */
+.hr-search .hr-suggest.hr-dropdown-menu, .hr-hero-tools .hr-search .hr-suggest.hr-dropdown-menu { left: 0; right: 0; min-width: 0; max-height: 280px; text-align: left; transform-origin: top left; }
+/* Потоки (HRChart.flow): узлы слева и справа, между ними ленты. Столбцы позиционируются по пикселям, лента растягивается по ширине */
+.hr-flow { display: grid; grid-template-columns: minmax(96px, 190px) minmax(40px, 1fr) minmax(96px, 190px); grid-template-rows: var(--flow-h); height: var(--flow-h); }
+.hr-flow-col { position: relative; min-width: 0; }
+.hr-flow-svg { width: 100%; height: var(--flow-h); display: block; overflow: visible; }
+.hr-flow-link { fill: color-mix(in srgb, var(--c) 42%, transparent); cursor: default; outline: none; transition: fill 160ms ease, opacity 160ms ease; }
+.hr-flow-link[role="button"] { cursor: pointer; }
+.hr-flow-link.on, .hr-flow-link:focus-visible { fill: color-mix(in srgb, var(--c) 78%, transparent); }
+.hr-flow.is-hl .hr-flow-link:not(.on) { opacity: .35; }
+.hr-flow-node { position: absolute; left: 0; right: 0; display: flex; align-items: center; gap: 10px; padding: 0; min-width: 0; text-align: left; color: var(--hr-text); background: none; border: 0; border-radius: var(--hr-radius-s); }
+.hr-flow-col:first-child .hr-flow-node { flex-direction: row-reverse; text-align: right; padding-right: 0; }
+.hr-flow-bar { flex: none; align-self: stretch; width: 9px; border-radius: 4px; background: var(--c); transition: filter 200ms ease; }
+.hr-flow-label { display: grid; gap: 1px; min-width: 0; line-height: 1.25; }
+.hr-flow-label b { font-size: var(--hr-text-13); font-weight: 600; overflow-wrap: anywhere; }
+.hr-flow-label small { font-size: var(--hr-text-12); color: var(--hr-text-3); font-weight: 500; }
+.hr-flow-node, .hr-flow-tag { transition: transform 160ms var(--hr-ease-out); }
+.hr-flow-node:is(button):active { transform: scale(.97); }
+.hr-flow-node:is(button):focus-visible .hr-flow-bar { filter: drop-shadow(0 0 4px var(--glow)); }
+@media (hover: hover) and (pointer: fine) { .hr-flow-node:is(button):hover .hr-flow-bar { filter: drop-shadow(0 0 4px var(--glow)); } }   /* подсветка от наведения — только мышью: на тач-экране «наведение» залипает после касания */
+button.hr-flow-tag { cursor: pointer; }
+button.hr-flow-tag:active { transform: translateY(-50%) scale(.97); }   /* подпись сдвинута на половину высоты: нажатие сохраняет сдвиг */
+/* Потоки через узел (flow с center): один SVG в пикселях, в центре два круга «пришли» и «ушли», подписи узлов поверх */
+.hr-flow-through { position: relative; }
+.hr-flow-through .hr-flow-svg { width: 100%; height: auto; display: block; overflow: visible; }
+.hr-flow-circle circle { fill: color-mix(in srgb, var(--c) 30%, var(--hr-surface)); stroke: var(--c); stroke-width: 2; transform-box: fill-box; transform-origin: center; transition: filter 200ms ease, transform 160ms var(--hr-ease-out); }
+.hr-flow-circle { outline: none; cursor: default; }
+.hr-flow-circle[role="button"] { cursor: pointer; }
+.hr-flow-circle:focus-visible circle { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--c) 55%, transparent)); }
+@media (hover: hover) and (pointer: fine) { .hr-flow-circle:hover circle { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--c) 55%, transparent)); } }
+.hr-flow-circle[role="button"]:active circle { transform: scale(.97); }   /* круг отвечает на нажатие, как кнопка */
+.hr-flow-circle-value { fill: var(--hr-text); font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.hr-flow-circle-name { fill: var(--hr-text-2); font-size: 12px; font-weight: 600; }
+.hr-flow-center-name { fill: var(--hr-text); font-size: 13px; font-weight: 650; }
+.hr-flow-tag { position: absolute; transform: translateY(-50%); cursor: default; display: grid; gap: 1px; padding: 0; background: none; border: 0; color: var(--hr-text); line-height: 1.25; min-width: 0; }
+.hr-flow-tag b { font-size: var(--hr-text-13); font-weight: 600; overflow-wrap: anywhere; }
+.hr-flow-tag small { font-size: var(--hr-text-12); color: var(--hr-text-3); font-weight: 500; }
+.hr-flow-through.is-hl .hr-flow-link:not(.on) { opacity: .3; }
+.hr-suggest mark { background: none; color: var(--hr-accent-ink); font-weight: 700; }
+.hr-suggest .hr-dropdown-option[aria-selected="true"] { background: var(--hr-hover); }
+.hr-suggest-note { padding: 6px 10px 4px; font-size: var(--hr-text-11); color: var(--hr-text-3); }
 .hr-input { height: var(--hr-control-h); padding: 0 14px; border-radius: var(--hr-radius-pill); border: 1px solid var(--hr-line); background: var(--hr-surface); outline: none; font-size: var(--hr-text-13); transition: border-color 160ms ease, box-shadow 200ms ease; }
 .hr-input:focus { border-color: var(--hr-accent); box-shadow: 0 0 0 4px var(--hr-accent-soft); }
 
@@ -461,6 +544,9 @@ button.hr-kpi-row:disabled { cursor: default; color: var(--hr-text-3); }
 .hr-spark-val[data-edge="start"] { transform: translate(0, calc(-100% - 7px)); }
 .hr-spark-val[data-edge="end"] { transform: translate(-100%, calc(-100% - 9px)); }
 .hr-spark[data-tip] { cursor: crosshair; }
+.hr-spark-mark { position: absolute; pointer-events: none; z-index: 1; }
+.hr-spark-mark[data-kind="dot"] { width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; background: var(--hr-surface); border: 2.5px solid var(--metric-color, var(--hr-color-1)); box-shadow: 0 0 0 4px color-mix(in srgb, var(--metric-color, var(--hr-color-1)) 22%, transparent); }
+.hr-spark-mark[data-kind="col"] { top: 0 !important; bottom: 0; transform: translateX(-50%); border-radius: 4px; background: color-mix(in srgb, var(--metric-color, var(--hr-color-1)) 16%, transparent); }
 .hr-spark-axis { display: flex; justify-content: space-between; margin-top: 6px; color: var(--hr-text-3); font-size: var(--hr-text-12); }
 
 /* =========================================================
@@ -517,7 +603,7 @@ button.hr-series[aria-pressed="false"] { opacity: .4; }
 
 /* Общая строка-кнопка в списках графиков (мостик, полосы, кольцо, воронка) */
 .hr-bar-row { display: grid; width: 100%; padding: 7px 8px; margin: 0 -8px; border-radius: var(--hr-radius-s); text-align: left; color: var(--hr-text); transition: background-color 140ms ease, transform 160ms var(--hr-ease-out); }
-.hr-bar-row:is(button, a, [tabindex]):active { transform: scale(.985); }
+.hr-bar-row:is(button, a):active { transform: scale(.98); }
 .hr-bar-fill { transition: filter 240ms ease; }
 
 /* Мостик: два графика на одной оси. Нейтральная полоса — сумма после шага, цветная поверх — само изменение.
@@ -535,7 +621,9 @@ button.hr-series[aria-pressed="false"] { opacity: .4; }
 .hr-waterfall-mark { display: grid; gap: 4px; margin: 6px -12px 2px; padding: 8px 12px; border-radius: var(--hr-radius-s); background: var(--hr-surface-2); }
 .hr-waterfall-mark > .hr-waterfall-group { margin-top: 0; }
 .hr-bar-row[data-total] .hr-waterfall-name { font-weight: 700; }
-.hr-bar-row[data-total] .hr-waterfall-level { background: var(--hr-color-other); }
+/* итоги («на начало», «на конец») — чистый серый той же семьи, что и подложка шагов; сине-серый --hr-color-other рядом
+   с тёплыми зелёным и оранжевым выглядел чужим */
+.hr-bar-row[data-total] .hr-waterfall-level { background: color-mix(in srgb, var(--hr-text) 42%, var(--hr-surface-3)); }
 
 /* Кольцо */
 .hr-donut-wrap { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 20px; align-items: center; }
@@ -652,11 +740,11 @@ button.hr-series[aria-pressed="false"] { opacity: .4; }
    Цвет: точка метрики в заголовке столбца и кликабельные числа цветом метрики; нули приглушены. */
 .hr-table .hr-cell-sub { font-weight: 400; margin-top: 2px; }
 .hr-th-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--metric-color, var(--hr-color-1)); flex: none; }
-.hr-table [data-metric-surface="neutral"].is-zero { color: var(--hr-text-3); }
+.hr-table [data-metric-surface="neutral"].is-zero, .hr-kpi-table [data-metric-surface="neutral"].is-zero { color: var(--hr-text-3); background: none; pointer-events: none; }   /* ноль — серый текст без плашки: открывать нечего */
 .hr-table tbody tr:last-child > * { border-bottom: 0; }
 .hr-cell-sub { display: block; color: var(--hr-text-3); font-size: var(--hr-text-11); font-weight: 500; }
-.hr-table [data-metric-surface="neutral"] { font-weight: inherit; color: var(--metric-ink, var(--hr-text)); padding: 3px 7px; margin: -3px -7px; border-radius: var(--hr-radius-xs); transition: background-color 140ms ease, color 140ms ease, transform 160ms var(--hr-ease-out); }
-.hr-table [data-metric-surface="neutral"]:active { transform: scale(.95); }
+.hr-table [data-metric-surface="neutral"], .hr-kpi-table [data-metric-surface="neutral"] { font-weight: inherit; color: var(--metric-ink, var(--hr-text)); padding: 3px 8px; margin: -3px -8px; border-radius: var(--hr-radius-xs); background: color-mix(in srgb, var(--metric-color, var(--hr-accent)) 13%, transparent); transition: background-color 140ms ease, color 140ms ease, transform 160ms var(--hr-ease-out); }
+.hr-table [data-metric-surface="neutral"]:active, .hr-kpi-table [data-metric-surface="neutral"]:active { transform: scale(.95); }
 .hr-mini { display: inline-block; vertical-align: middle; width: 54px; height: 5px; border-radius: 3px; background: var(--hr-surface-3); margin-left: 8px; overflow: hidden; }
 .hr-mini i { display: block; height: 100%; border-radius: 3px; background: var(--metric-color, var(--hr-accent)); }
 .hr-delta-up { color: var(--hr-good-ink); } .hr-delta-down { color: var(--hr-bad-ink); }
@@ -759,7 +847,8 @@ dialog.hr-drawer[open]::backdrop { opacity: 1; }
 .hr-drawer-back { margin: 0 0 10px; padding: 4px 10px 4px 8px; border-radius: var(--hr-radius-pill); background: var(--hr-hover); color: var(--hr-text-2); font-size: var(--hr-text-12); }
 .hr-drawer-back::before { content: ""; width: 6px; height: 6px; border: 0; border-left: 1.8px solid currentColor; border-bottom: 1.8px solid currentColor; border-radius: 0; transform: rotate(45deg); margin-right: 2px; }
 .hr-drawer-body { flex: 1; overflow: auto; padding: 0 24px 24px; }
-.hr-drawer-body .hr-table-tools { position: sticky; top: 0; z-index: 2; margin: 0 -24px 6px; padding: 4px 24px 12px; background: linear-gradient(var(--hr-glass-strong) 70%, transparent); }
+.hr-drawer-body .hr-table-tools { position: sticky; top: 0; z-index: 2; margin: 0 -24px 6px; padding: 4px 24px 12px; background: linear-gradient(var(--hr-glass-strong) calc(100% - 12px), transparent); }   /* сплошной фон до нижних 12 px: у высокого блока (фильтры и поиск) прозрачные 30% пропускали таблицу */
+.hr-drawer-body .hr-table-tools ~ .hr-table-tools { position: static; margin: 0 0 12px; padding: 0; background: none; }   /* прилипает только первая строка инструментов: несколько прилипших ложились друг на друга. Фильтры и поиск собирайте в одну .hr-table-tools */
 .hr-person { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 14px; width: 100%; padding: 10px 10px; border-radius: var(--hr-radius-m); text-align: left; transition: background-color 140ms ease, transform 160ms var(--hr-ease-out); }
 .hr-person + .hr-person { margin-top: 2px; }
 .hr-person:active { transform: scale(.985); }
@@ -768,7 +857,7 @@ dialog.hr-drawer[open]::backdrop { opacity: 1; }
 .hr-person small { display: block; margin-top: 2px; color: var(--hr-text-3); font-size: var(--hr-text-12); }
 .hr-pager { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; font-size: var(--hr-text-12); color: var(--hr-text-3); }
 
-dialog.hr-dialog { width: min(var(--hr-dialog-width, 520px), calc(100% - 32px)); padding: 26px 28px 26px; border: 1px solid var(--hr-glass-edge); border-radius: var(--hr-radius-l); background: var(--hr-surface); color: var(--hr-text); box-shadow: var(--hr-shadow-pop);
+dialog.hr-dialog { margin: auto; width: min(var(--hr-dialog-width, 520px), calc(100% - 32px)); padding: 26px 28px 26px; border: 1px solid var(--hr-glass-edge); border-radius: var(--hr-radius-l); background: var(--hr-surface); color: var(--hr-text); box-shadow: var(--hr-shadow-pop);
   opacity: 0; transform: translateY(8px) scale(.98); transition: opacity 150ms var(--hr-ease-out), transform 150ms var(--hr-ease-out), overlay 150ms allow-discrete, display 150ms allow-discrete; }
 dialog.hr-dialog[open] { opacity: 1; transform: none; transition-duration: 240ms; }  /* вход 240 мс, выход 150 мс */
 @starting-style { dialog.hr-dialog[open] { opacity: 0; transform: translateY(8px) scale(.98); } }
@@ -785,6 +874,51 @@ dialog.hr-dialog form { position: absolute; top: 18px; right: 18px; }
 .hr-toast.on { opacity: 1; transform: translate(-50%, 0); transition: transform 360ms var(--hr-ease-drawer), opacity 200ms ease; }  /* вход 360 мс, выход 200 мс */
 
 /* =========================================================
+   Переход к детализации — одна система на всю библиотеку
+   Нажимается весь объект, а не цифра. Знак «откроется дальше»:
+   • строка списка (button.hr-bar-row, button.hr-kpi-row, [data-drill]) и карточка ([data-hr-detail]) — шеврон › справа;
+   • число в таблице ([data-metric-surface]) — плашка цвета метрики, ноль — серый текст без плашки;
+   • фигура графика (сегмент, полоса, лента, круг, ячейка) — без шеврона: рука и подсветка своей фигуры.
+   Наведение мышью — лёгкий фон акцента и шеврон сдвигается вправо; нажатие — объект чуть сжимается. Текстом не подписывается.
+   ========================================================= */
+:root { --hr-drill-tint: color-mix(in srgb, var(--hr-accent) 8%, transparent);
+  --hr-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5.5l6.5 6.5L9 18.5'/%3E%3C/svg%3E"); }
+:is(button.hr-bar-row, a.hr-bar-row, button.hr-kpi-row:not(:disabled), [data-drill]) { position: relative; padding-right: 30px; cursor: pointer; }
+button.hr-kpi-row:not(:disabled) { width: calc(100% + 16px); margin: 0 -8px; padding-left: 8px; }
+:is(button.hr-bar-row, a.hr-bar-row, button.hr-kpi-row:not(:disabled), [data-drill])::after,
+.hr-kpi[data-hr-detail] .hr-kpi-label::after, .hr-text-card[data-hr-detail]::after {
+  content: ""; flex: none; width: 14px; height: 14px; background: var(--hr-text-3); pointer-events: none;
+  -webkit-mask: var(--hr-chevron) center / contain no-repeat; mask: var(--hr-chevron) center / contain no-repeat;
+  transition: transform 160ms var(--hr-ease-out), background-color 140ms ease; }
+:is(button.hr-bar-row, a.hr-bar-row, button.hr-kpi-row:not(:disabled), [data-drill])::after { position: absolute; right: 9px; top: 50%; margin-top: -7px; }
+.hr-donut-list :is(button, a).hr-bar-row::after, :is(button.hr-kpi-row:not(:disabled), [data-drill]):has(small)::after { top: 10px; margin-top: 0; }   /* в двухстрочной строке шеврон на уровне числа, а не посередине */
+/* Число KPI, открывающее список (button.hr-kpi-value): когда кликабельна не вся карточка (в ней есть свои графики со своими переходами) —
+   шеврон рядом с числом, при наведении подложка, как у строки разбивки */
+button.hr-kpi-value { appearance: none; border: 0; background: none; color: inherit; font-family: inherit; text-align: left; cursor: pointer; align-self: flex-start; display: inline-flex; align-items: center; gap: 6px;
+  padding: 2px 8px; margin-left: -8px; margin-right: -8px; border-radius: var(--hr-radius-s); transition: background-color 140ms ease, transform 160ms var(--hr-ease-out); }
+button.hr-kpi-value::after { content: ""; flex: none; width: 16px; height: 16px; background: var(--hr-text-3); -webkit-mask: var(--hr-chevron) center / contain no-repeat; mask: var(--hr-chevron) center / contain no-repeat; transition: transform 160ms var(--hr-ease-out), background-color 140ms ease; }
+button.hr-kpi-value:focus-visible { background: var(--hr-drill-tint); }
+button.hr-kpi-value:active { transform: scale(.98); }
+@media (hover: hover) and (pointer: fine) { button.hr-kpi-value:hover { background: var(--hr-drill-tint); } button.hr-kpi-value:hover::after { background: var(--hr-accent-ink); transform: translateX(2px); } }
+.hr-kpi[data-hr-detail] .hr-kpi-label::after { margin-left: 2px; }
+.hr-kpi[data-hr-detail] .hr-kpi-label:not(:has(.hr-help-link, .hr-badge))::after { margin-left: auto; }
+.hr-text-card[data-hr-detail] { position: relative; }
+.hr-text-card[data-hr-detail]::after { position: absolute; top: 18px; right: 16px; }
+:is(button.hr-kpi-row:not(:disabled), [data-drill]):active { transform: scale(.98); }
+.hr-kpi[data-hr-detail], .hr-text-card[data-hr-detail] { transition: background-color 160ms ease, transform 160ms var(--hr-ease-out), border-color 160ms ease; }
+:is(button.hr-bar-row, a.hr-bar-row, button.hr-kpi-row:not(:disabled), [data-drill]):focus-visible { background: var(--hr-drill-tint); }
+@media (hover: hover) and (pointer: fine) {
+  :is(button.hr-bar-row, a.hr-bar-row, button.hr-kpi-row:not(:disabled), [data-drill]):hover { background: var(--hr-drill-tint); }
+  :is(button.hr-bar-row, a.hr-bar-row, button.hr-kpi-row:not(:disabled), [data-drill]):hover::after,
+  .hr-kpi[data-hr-detail]:hover .hr-kpi-label::after, .hr-text-card[data-hr-detail]:hover::after { background: var(--hr-accent-ink); transform: translateX(2px); }
+  .hr-kpi[data-hr-detail]:hover, .hr-text-card[data-hr-detail]:hover { background: color-mix(in srgb, var(--hr-accent) 5%, var(--hr-surface)); border-color: color-mix(in srgb, var(--hr-accent) 30%, var(--hr-line)); }
+  /* строки внутри карточки подсвечиваются сами, карточка под ними не подсвечивается */
+  .hr-kpi[data-hr-detail]:has(button.hr-kpi-row:hover) { background: var(--hr-surface); border-color: var(--hr-line); }
+  .hr-kpi[data-hr-detail]:has(button.hr-kpi-row:hover) .hr-kpi-label::after { background: var(--hr-text-3); transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { :is(button.hr-bar-row, a.hr-bar-row, button.hr-kpi-row, [data-drill])::after, .hr-kpi .hr-kpi-label::after { transition: none; transform: none !important; } }
+
+/* =========================================================
    12. Наведение — только для мыши
    ========================================================= */
 @media (hover: hover) and (pointer: fine) {
@@ -795,14 +929,12 @@ dialog.hr-dialog form { position: absolute; top: 18px; right: 18px; }
   :is(.hr-period, .hr-control[aria-pressed], .hr-tab):not([aria-pressed="true"]):not([aria-selected="true"]):not(:disabled):hover { color: var(--hr-text); }
   .hr-org-option:hover, .hr-dropdown-option:hover { background: var(--hr-hover); }
   .hr-org-option:has(input:checked):hover { background: color-mix(in srgb, var(--hr-accent-soft), var(--hr-accent) 5%); }
-  .hr-kpi[data-hr-detail]:hover { transform: translateY(-2px); box-shadow: var(--hr-shadow-lift); border-color: var(--hr-line-strong); }
   .hr-kpi[data-hr-detail]:hover .area { opacity: .2; }
-  .hr-kpi[data-hr-detail]:hover:active { transform: translateY(-1px) scale(.985); }
-  .hr-bar-row:is(button, a, [tabindex]):hover, .hr-person:hover, .hr-timeline-item[tabindex]:hover, button.hr-series:hover { background: var(--hr-hover); }
-  .hr-bar-row:is(button, a, [tabindex]):hover .hr-bar-fill, .hr-pyramid-side .hr-bar-fill:hover, .hr-stack100 > :hover { filter: drop-shadow(0 0 3px var(--glow)); }
+  .hr-person:hover, .hr-timeline-item[tabindex]:hover, button.hr-series:hover { background: var(--hr-hover); }
+  .hr-bar-row:is(button, a):hover .hr-bar-fill, .hr-pyramid-side .hr-bar-fill:hover, .hr-stack100 > :hover { filter: drop-shadow(0 0 3px var(--glow)); }
   .hr-heat-cell:not(.na):hover { transform: scale(1.04); box-shadow: 0 0 0 2px var(--hr-surface), 0 0 0 3px var(--hr-heat-4); position: relative; z-index: 1; }
   .hr-table tbody tr:hover > * { background: var(--hr-surface-2); }
-  .hr-table [data-metric-surface="neutral"]:hover { background: color-mix(in srgb, var(--metric-color, var(--hr-accent)) 16%, transparent); color: var(--metric-ink, var(--hr-accent-ink)); }
+  :is(.hr-table, .hr-kpi-table) [data-metric-surface="neutral"]:not(.is-zero):hover { background: color-mix(in srgb, var(--metric-color, var(--hr-accent)) 26%, transparent); }
 }
 
 /* =========================================================
@@ -905,10 +1037,11 @@ dialog.hr-dialog form { position: absolute; top: 18px; right: 18px; }
 .hr-dashboard:has([data-hr-theme-toggle]) .hr-tabs:not([data-static]) { max-width: calc(100% - var(--hr-control-h) - 12px); }
 @media (min-width: 1620px) { .hr-dashboard:has([data-hr-theme-toggle]) .hr-tabs { max-width: 100%; } }
 /* закреплённая полоса оставляет справа место под кнопку темы: прилипнув, она встаёт на ту же высоту */
-.hr-dashboard:has([data-hr-theme-toggle]) .hr-bar { padding-right: calc(var(--hr-control-h) + 12px); }
+/* место под кнопку темы нужно только прилипшей полосе: в обычном положении инструменты лежат вровень с правым краем баннера */
+.hr-dashboard:has([data-hr-theme-toggle]) .hr-bar[data-stuck] { padding-right: calc(var(--hr-control-h) + 12px); }
 .hr-dashboard:has([data-hr-theme-toggle]) .hr-bar > .hr-tabs { max-width: 100%; }
-@media (min-width: 1620px) { .hr-dashboard:has([data-hr-theme-toggle]) .hr-bar { padding-right: 0; } }
-@media (max-width: 640px) { .hr-dashboard [data-hr-theme-toggle] { right: 10px; top: 8px; } .hr-dashboard:has([data-hr-theme-toggle]) .hr-tabs { top: 8px; } }
+@media (min-width: 1620px) { .hr-dashboard:has([data-hr-theme-toggle]) .hr-bar[data-stuck] { padding-right: 0; } }
+@media (max-width: 640px) { .hr-dashboard [data-hr-theme-toggle] { right: 10px; top: 8px; } .hr-dashboard:has([data-hr-theme-toggle]) :not(.hr-bar) > .hr-tabs { top: 8px; } }   /* в полосе вкладки не сдвигаются: иначе съедают отступ до строки инструментов */
 
 /* =========================================================
    15. Навигация по разделам: верхняя и боковая в одном стиле
@@ -930,12 +1063,22 @@ dialog.hr-dialog form { position: absolute; top: 18px; right: 18px; }
 .hr-tree { display: grid; gap: 1px; margin: 0 -4px; max-height: 320px; overflow: auto; scrollbar-width: thin; }
 .hr-tree-row { display: grid; grid-template-columns: 22px minmax(0, 1fr); align-items: center; }
 .hr-tree-toggle { width: 22px; height: 22px; display: grid; place-items: center; border-radius: var(--hr-radius-xs); }
+button.hr-tree-toggle { transition: transform 160ms var(--hr-ease-out), background-color 140ms ease; }
+button.hr-tree-toggle:active { transform: scale(.88); }
+@media (hover: hover) and (pointer: fine) { button.hr-tree-toggle:hover { background: var(--hr-hover); } button.hr-tree-toggle:hover::before { border-color: var(--hr-text); } }
 button.hr-tree-toggle::before { content: ""; width: 6px; height: 6px; border-right: 1.8px solid var(--hr-text-3); border-bottom: 1.8px solid var(--hr-text-3); transform: rotate(-45deg); transition: transform 200ms var(--hr-ease-out); }
 button.hr-tree-toggle[aria-expanded="true"]::before { transform: rotate(45deg); }
 .hr-tree-children { display: grid; gap: 1px; margin-left: 10px; padding-left: 6px; border-left: 1px solid var(--hr-line); }
 .hr-tree .hr-org-option { padding: 6px; min-width: 0; }
-.hr-tree .hr-org-option > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hr-tree .hr-org-option { align-items: flex-start; }
+.hr-tree .hr-org-option > span:nth-child(2) { overflow-wrap: anywhere; line-height: 1.35; }   /* длинные названия подразделений переносятся, а не обрезаются: в узком сайдбаре многоточие съедало тип и конец имени */
 .hr-tree > .hr-tree-node > .hr-tree-row .hr-org-option { font-weight: 600; }
+/* Строка-ветка в таблице: отступ по глубине и стрелка раскрытия как в дереве оргструктуры (.hr-tree-toggle). Разметка:
+   <div class="hr-tree-cell" style="--depth:N"><button class="hr-tree-toggle" aria-expanded>…</button><span>название</span></div> */
+.hr-tree-cell { display: flex; align-items: flex-start; gap: 4px; padding-left: calc(var(--depth, 0) * 18px); min-width: 0; }
+.hr-tree-cell > .hr-tree-toggle { flex: none; margin-top: -1px; }
+.hr-tree-cell > span { min-width: 0; }
+.hr-tree-note { font-size: var(--hr-text-11); font-weight: 500; color: var(--hr-text-3); }   /* тип узла после названия: «Юнит», «Отдел» */
 
 .hr-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .hr-chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 6px 0 11px; border-radius: var(--hr-radius-pill); background: var(--hr-accent-soft); color: var(--hr-accent-ink); font-size: var(--hr-text-12); font-weight: 600; white-space: nowrap; transition: transform 160ms var(--hr-ease-out), background-color 160ms ease; }
@@ -974,6 +1117,27 @@ span.hr-chip { padding-right: 11px; } span.hr-chip::after { display: none; }
 .hr-kpi-progress > span:last-child { display: flex; justify-content: space-between; font-size: var(--hr-text-12); color: var(--hr-text-3); }
 .hr-kpi-split { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; }
 .hr-kpi-split > div { display: flex; flex-direction: column; min-width: 0; }
+/* Две связанные величины в одной широкой карточке (например, найм и срок закрытия): у каждой своё название, число, пояснение и строки */
+.hr-kpi-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px var(--hr-space-5); margin-top: 10px; flex: 1; }
+.hr-kpi-pair > div { display: flex; flex-direction: column; min-width: 0; }
+.hr-kpi-pair > div + div { padding-left: var(--hr-space-5); border-left: 1px solid var(--hr-line); }
+.hr-kpi-pair .hr-kpi-value { margin-top: 2px; }
+.hr-kpi-pair-label { color: var(--hr-text-3); font-size: var(--hr-text-12); font-weight: 600; }
+@media (max-width: 640px) { .hr-kpi-pair { grid-template-columns: minmax(0, 1fr); } .hr-kpi-pair > div + div { padding: 12px 0 0; border-left: 0; border-top: 1px solid var(--hr-line); } }
+/* Кольцо и кольца внутри обычной или широкой KPI-карточки — компактнее, чем в панели; в главной карточке — крупнее */
+.hr-kpi:not([data-size="hero"]) .hr-donut-wrap { grid-template-columns: 132px minmax(0, 1fr); gap: 16px; }
+.hr-kpi:not([data-size="hero"]) .hr-donut svg { width: 132px; height: 132px; }
+.hr-kpi:not([data-size="hero"]) .hr-donut-center b { font-size: 22px; }
+.hr-kpi[data-size="hero"] .hr-donut-wrap { grid-template-columns: 240px minmax(0, 1fr); gap: 28px; }
+.hr-kpi[data-size="hero"] .hr-donut svg { width: 240px; height: 240px; }
+@media (max-width: 640px) { .hr-kpi[data-size="hero"] .hr-donut-wrap { grid-template-columns: minmax(0, 1fr); gap: 16px; } .hr-kpi[data-size="hero"] .hr-donut svg { width: 200px; height: 200px; } }
+/* Числа одной карточки за два охвата (например, за период и за всю историю): строки — показатели, столбцы — охваты */
+.hr-kpi-table { width: 100%; margin-top: 12px; border-collapse: collapse; font-size: var(--hr-text-13); font-variant-numeric: tabular-nums; }
+.hr-kpi-table :is(th, td) { padding: 6px 0; border-top: 1px solid var(--hr-line); text-align: right; font-weight: 600; color: var(--hr-text); white-space: nowrap; }
+.hr-kpi-table :is(th, td) + :is(th, td) { padding-left: 16px; }
+.hr-kpi-table thead :is(th, td) { padding-top: 0; border-top: 0; color: var(--hr-text-3); font-size: var(--hr-text-12); font-weight: 500; }
+.hr-kpi-table tbody th { text-align: left; color: var(--hr-text-2); font-weight: 400; white-space: normal; }
+.hr-kpi-table small { display: block; color: var(--hr-text-3); font-size: var(--hr-text-12); font-weight: 400; }
 .hr-kpi-compare { display: flex; align-items: baseline; gap: 8px; margin-top: 8px; }
 .hr-kpi-compare .hr-kpi-value { margin: 0; }
 .hr-kpi-compare small { color: var(--hr-text-3); font-size: var(--hr-text-13); }
@@ -1243,6 +1407,11 @@ dialog.hr-drawer[data-size="screen"] .hr-drawer-body { padding: 0 28px 28px; }
 .hr-period-bar .hr-period-step + .hr-period-step { margin-right: 2px; }
 .hr-period-bar .hr-dropdown-value { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .hr-period-bar .hr-badge { height: 18px; }
+/* Период — главный фильтр отчёта, поэтому он цветной, как выбранная вкладка: тонированная акцентом дорожка с акцентной
+   кромкой, значение залито акцентом плотнее, стрелки и подпись — цветом акцента. Серым он терялся среди остальных контролов. */
+.hr-period-bar { background: color-mix(in srgb, var(--hr-accent) 14%, transparent); border-color: color-mix(in srgb, var(--hr-accent) 45%, transparent); }
+.hr-dashboard .hr-period-bar .hr-dropdown > summary { background-color: color-mix(in srgb, var(--hr-accent) 30%, transparent); color: var(--hr-accent-ink); font-weight: 600; }
+.hr-period-bar .hr-period-step { color: var(--hr-accent-ink); }
 
 .hr-dashboard .hr-period-panel.hr-dropdown-menu { left: calc(-1 * var(--hr-control-h) + 4px); width: min(396px, calc(100vw - 24px)); max-height: none; overflow: visible; padding: 12px; }
 .hr-dashboard :is(.hr-panel-tools, .hr-hero-tools, .hr-bar-tools) .hr-period-panel.hr-dropdown-menu { left: auto; right: calc(-1 * var(--hr-control-h) + 4px); }
@@ -1254,6 +1423,15 @@ dialog.hr-drawer[data-size="screen"] .hr-drawer-body { padding: 0 28px 28px; }
 .hr-period-grid[data-cols="4"] { grid-template-columns: max-content repeat(4, minmax(0, 1fr)); }
 .hr-period-grid[data-cols="6"] { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .hr-period-grid[data-cols="list"] { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); }
+/* календарь даты отчёта (HRUI.date): поле даты, под ним месяц со стрелками и сетка недели с понедельника */
+.hr-period-grid[data-cols="7"] { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.hr-date-weekday { padding-bottom: 2px; text-align: center; font-size: var(--hr-text-11); font-weight: 600; color: var(--hr-text-3); }
+.hr-date-head { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
+.hr-date-head b { flex: 1; min-width: 0; font-size: var(--hr-text-14); font-weight: 600; text-align: center; }
+.hr-date-head .hr-period-step { flex: none; }
+.hr-datefilter .hr-period-panel.hr-dropdown-menu { width: min(340px, calc(100vw - 24px)); }
+.hr-period-grid[data-cols="7"] .hr-period-cell { padding: 0; }
+.hr-period-grid[data-cols="7"] .hr-period-cell[data-last]:not([aria-pressed="true"]) { box-shadow: inset 0 0 0 1px var(--hr-line); }
 .hr-period-rowlabel { padding-right: 10px; font-size: var(--hr-text-12); font-weight: 600; color: var(--hr-text-2); white-space: nowrap; }
 .hr-period-rowlabel[data-wide] { grid-column: 1 / -1; margin-top: 8px; }
 .hr-period-rowlabel[data-wide]:first-child { margin-top: 0; }
@@ -1274,7 +1452,7 @@ dialog.hr-drawer[data-size="screen"] .hr-drawer-body { padding: 0 28px 28px; }
 .hr-period-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: var(--hr-text-14); }
 .hr-period-head b { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
 @media (hover: hover) and (pointer: fine) {
-  .hr-period-step:not(:disabled):hover, .hr-dashboard .hr-period-bar .hr-dropdown > summary:hover { background-color: var(--hr-hover); color: var(--hr-text); }
+  .hr-period-step:not(:disabled):hover, .hr-dashboard .hr-period-bar .hr-dropdown > summary:hover { background-color: color-mix(in srgb, var(--hr-accent) 40%, transparent); color: var(--hr-accent-ink); }
   .hr-period-cell:not(:disabled):not([aria-pressed="true"]):hover { background: color-mix(in srgb, var(--hr-text) 10%, transparent); }
 }
 @media (max-width: 640px) { .hr-dashboard .hr-period-panel.hr-dropdown-menu { left: 0; } .hr-period-grid[data-cols="6"] { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
@@ -1365,15 +1543,16 @@ button.hr-pyramid-cmp:active { transform: scale(.985); }
 .hr-text-card[data-hr-detail]:active { transform: scale(.985); }
 .hr-text-card[data-hr-detail]:focus-visible { outline: 2px solid var(--hr-accent); outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) {
-  .hr-text-card[data-hr-detail]:hover { transform: translateY(-2px); box-shadow: var(--hr-shadow-lift); border-color: var(--hr-line-strong); }
-  .hr-text-card[data-hr-detail]:hover:active { transform: translateY(-1px) scale(.985); }
+
 }
 @media (prefers-reduced-motion: reduce) { .hr-text-card[data-hr-detail]:hover { transform: none; } }
 
 /* Иерархия в составной числовой ячейке: главное число крупнее и плотнее, пояснение под ним мельче и бледнее.
    Раньше они были почти одного веса, и количество спорило с показателем. */
-.hr-table :is(td, th).hr-num .hr-cell-stack > :first-child { font-size: var(--hr-text-14); font-weight: 600; }
-.hr-table :is(td, th).hr-num .hr-cell-stack > .hr-cell-note { font-size: var(--hr-text-11); font-weight: 400; color: var(--hr-text-3); }
+/* Числовая ячейка — крупное главное число и под ним расшифровка. Главное число 15 px, расшифровка 12 px вторым цветом текста:
+   при 14/11 px и третьем цвете цифры на тёмной теме не читались, особенно цветные */
+.hr-table :is(td, th).hr-num .hr-cell-stack > :first-child { font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.hr-table :is(td, th).hr-num .hr-cell-stack > .hr-cell-note { font-size: var(--hr-text-12); font-weight: 500; color: var(--hr-text-2); line-height: 1.35; }
 
 /* =========================================================
    Доработки по итогам перевода отчётов на v2 (04.12.2026)

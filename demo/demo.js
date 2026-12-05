@@ -45,6 +45,13 @@ function render() {
   range('#c-range', { min: 0, max: 23, from: 6, to: 18, format: v => `${M[v % 12]} Y${1 + Math.floor(v / 12)}` });
   mk('#c-waterfall', waterfall, D.waterfall);
   mk('#c-funnel', funnel, { stages: D.stages });
+  { const v = k => 4 + ((seed * 37 + k * 53) % 41), from = [{ key: 'in', name: 'Входящие' }, { key: 'out', name: 'Исходящие' }, { key: 'inner', name: 'Внутри' }],
+      to = [{ key: 'a', name: 'Вид A', color: 1 }, { key: 'b', name: 'Вид B', color: 2 }, { key: 'c', name: 'Другое', color: 'other' }];
+    mk('#c-flow', HRChart.flow, { from, to, links: from.flatMap((f, i) => to.map((t, j) => ({ from: f.key, to: t.key, value: (i + j) % 4 === 3 ? 0 : v(i * 3 + j) }))),
+      onSelect: x => toast(x.type === 'link' ? `Лента: ${x.from} → ${x.to}, ${x.value}` : `Узел: ${x.key}, ${x.value}`) }); }
+  $('#sk-kpis').innerHTML = HRUI.skeleton('kpis', { count: 4 }); $('#sk-chart').innerHTML = HRUI.skeleton('chart'); $('#sk-table').innerHTML = HRUI.skeleton('table', { rows: 5 });
+  mk('#c-flow-through', HRChart.flow, { center: { name: 'Подразделение X' }, from: ['A', 'B', 'C'].map((k, i) => ({ key: k, name: 'Отдел ' + k, value: 3 + ((seed * 7 + i * 5) % 12) })),
+    to: ['D', 'E'].map((k, i) => ({ key: k, name: 'Отдел ' + k, value: 2 + ((seed * 3 + i * 11) % 9) })), onSelect: x => toast(x.type === 'in' || x.type === 'out' ? `Круг «${x.type === 'in' ? 'пришли' : 'ушли'}»: ${x.value}` : `${x.type === 'from' ? 'Пришли из' : 'Ушли в'} ${x.key}: ${x.value}`) });
   mk('#c-pyramid', pyramid, { rows: D.pyramid, leftName: 'Группа A', rightName: 'Группа B', onSelect: (r, side) => toast(`${r.label}, ${side === 'left' ? 'группа A' : 'группа B'}`) });
   mk('#c-pyramid-compare', pyramid, { rows: D.pyramidCompare, leftName: 'Группа A', rightName: 'Группа B', name: 'Выборка', refName: 'Все', onSelect: (r, side) => HRUI.toast(`${r.label}, ${side === 'left' ? 'группа A' : 'группа B'}`) });
   timeline('#c-timeline', { items: D.timeline });
@@ -132,6 +139,17 @@ function kpiPage() {
     card({ title: 'Состав и изменение', values: K[1].values, series: 2, sub: 'всего', deltas: 1, rows: [['Группа A', nf(Math.round(K[1].values.at(-1) * .62))], ['Группа B', nf(Math.round(K[1].values.at(-1) * .38))]] }),
     card({ title: 'Состав и тренд', values: K[2].values, series: 6, sub: 'всего', rows: [['Категория 1', '58%'], ['Категория 2', '42%']], spark: 'area' }),
   ].join('');
+  { const parts = D.cats.slice(0, 4).map((name, i) => ({ name, value: 20 + ((i * 37 + K[0].values.at(-1)) % 60), color: i + 1 })), total = parts.reduce((s, x) => s + x.value, 0);
+    const n = (v, s = 1) => `<button type="button" data-series="${s}" data-metric-surface="neutral">${nf(v)}</button>`, row = (name, a, b, s) => `<tr><th scope="row">${name}</th><td>${n(a, s)}</td><td>${n(b, s)}</td></tr>`;
+    const hist = [K[1].values.at(-1) * 9, K[1].values.at(-1) * 3, 118, 95], period = [Math.round(hist[0] * .6), Math.round(hist[1] * .6), 105, 93];
+    $('#k-compose').innerHTML = `<article class="hr-kpi" data-series="1" data-size="hero"><span class="hr-kpi-label">Состав целого</span><button type="button" class="hr-kpi-value" data-compose-all>${nf(total)}</button><span class="hr-kpi-sub">единиц за период</span><div data-compose-donut style="margin-top:16px"></div></article>` +
+      `<article class="hr-kpi" data-series="3" data-size="wide"><span class="hr-kpi-label">Две величины</span><div class="hr-kpi-pair"><div><span class="hr-kpi-pair-label">Результат</span><strong class="hr-kpi-value">86</strong><span class="hr-kpi-sub">40% от итога</span><div class="hr-kpi-rows"><button type="button" class="hr-kpi-row"><span>Часть A</span><b>70</b></button><button type="button" class="hr-kpi-row"><span>Часть B</span><b>16</b></button></div></div>` +
+      `<div><span class="hr-kpi-pair-label">Срок</span><strong class="hr-kpi-value">25,6</strong><span class="hr-kpi-sub">дней · норма 58,7</span><div class="hr-kpi-rows"><div class="hr-kpi-row"><span>Сверх нормы</span><b>6</b></div><div class="hr-kpi-row"><span>В среднем сверх нормы</span><b>20 дн.</b></div></div></div></div></article>` +
+      `<article class="hr-kpi" data-series="2" data-size="wide"><span class="hr-kpi-label">Два охвата</span><table class="hr-kpi-table"><thead><tr><td></td><th scope="col">За историю</th><th scope="col">За период</th></tr></thead><tbody>${row('Участники', hist[0], period[0], 2)}${row('Встречи', hist[1], period[1], 2)}${row('Предложено', hist[2], period[2], 2)}${row('Принято<small>из предложенных</small>', hist[3], period[3], 2)}</tbody></table><div data-compose-rings style="margin-top:12px"></div><span class="hr-kpi-pair-label">На одну единицу · мини-столбцы</span><div data-compose-bars></div></article>`;
+    $('[data-compose-all]').onclick = () => openList('Все единицы', nf(total));
+    donut($('[data-compose-donut]'), { items: parts, rank: false, center: 'единиц', columns: 1, onSelect: x => openList(x.name, nf(x.value)) });
+    bars($('[data-compose-bars]'), { labels: ['Закрытые', 'В периоде', 'Весь цикл'], series: [{ name: 'На одну единицу', values: [41.1, 55.2, 87.4], color: 2 }], yAxis: false, valueLabels: true, height: 120, drill: true, format: v => fmt.number(v, 1), onSelect: i => openList(['Закрытые', 'В периоде', 'Весь цикл'][i], '') });
+    rings($('[data-compose-rings]'), { items: [{ name: 'Принято за историю', value: hist[3] / hist[2] * 100, meta: `${hist[3]} из ${hist[2]}`, color: 2 }, { name: 'Принято за период', value: period[3] / period[2] * 100, meta: `${period[3]} из ${period[2]}`, color: 3 }] }); }
   $('#k-hero').innerHTML = card({ title: 'Главный показатель', values: K[0].values, series: 1, size: 'hero', sub: 'data-size="hero"', deltas: 2, verdict: true, spark: 'area', inter: true }) +
     card({ title: 'Широкая карточка', values: K[1].values, series: 2, size: 'wide', sub: 'data-size="wide"', deltas: 2, spark: 'area' }) +
     card({ title: 'Обычная', values: K[2].values, series: 3, deltas: 1, spark: 'line' }) + card({ title: 'Обычная', values: K[3].values, series: 5, deltas: 1, spark: 'line' });
@@ -243,7 +261,11 @@ const logPeriod = v => { $('#period-log').textContent = 'hr-period: ' + JSON.str
 HRUI.period('#hero-period', { ...RANGE, modes: ['quarter', 'year', 'month', 'range', 'dates'], onChange: v => toast('Период: ' + v.label) });
 HRUI.period('#f-period-full', { ...RANGE, presets: PRESETS, onChange: logPeriod });
 HRUI.period('#f-period-short', { ...RANGE, modes: ['quarter', 'year', 'range'], rangeStep: 'quarter', presets: [{ label: 'Весь период', all: true }], onChange: logPeriod });
+HRUI.period('#f-period-range-month', { ...RANGE, modes: ['month', 'range'], onChange: logPeriod });
+HRUI.period('#f-period-range-day', { ...RANGE, modes: ['month', 'range'], dateStep: 'day', onChange: logPeriod });
+HRUI.period('#f-period-range-dates', { ...RANGE, modes: ['range'], rangeViews: ['dates'], dateStep: 'day', onChange: logPeriod });
 HRUI.period('#f-period-month', { ...RANGE, modes: ['month'], onChange: logPeriod });
+HRUI.date('#f-date', { min: RANGE.min + '-01', max: '2026-11-17', onChange: v => { $('#period-log').textContent = 'hr-date: ' + JSON.stringify(v); } });
 HRUI.period('#f-period-inline', { ...RANGE, inline: true, presets: PRESETS, onChange: logPeriod });
 $('#regen').onclick = () => { seed++; render(); toast('Новые данные: зерно ' + seed); };
 $('#bars-seg').addEventListener('hr-change', e => { barsN = +e.detail; render(); });

@@ -3,7 +3,7 @@
    Всё рисуется на SVG и разметке классов hr-*, цвета берутся только из токенов (var(--hr-…)).
 
    window.HRChart:
-     line, bars, hbars, donut, waterfall, heatmap, spark, funnel, pyramid, share, range, timeline,
+     line, bars, hbars, donut, waterfall, heatmap, spark, funnel, pyramid, flow, share, range, timeline,
      bullets, diverge, cell.{bullet, diverge, share, trend, delta}   — графики и ячейки таблиц
      tip, bindTip, tipHtml, color, rank, fmt                          — подсказка, цвета, форматы
    Каждый график: HRChart.имя(контейнер, параметры) → { redraw(), update(новые параметры), destroy() }.
@@ -258,7 +258,8 @@ function bars(host, o) {
     host = ctl.host;
     if (isEmpty()) { host.appendChild(emptyBox(o)); return; }
     const T = tokens(host, o), pf = o.partialFrom ?? Infinity, partial = pf < o.labels.length, H = T.H;
-    const MG = { l: T.l, r: T.r, t: T.t + 4, b: T.b + (partial ? 12 : 0) };
+    /* yAxis: false — мини-график в карточке: без подписей оси Y и сетки, только нулевая линия; значения подписываются над столбцами */
+    const noAxis = o.yAxis === false, MG = { l: noAxis ? 4 : T.l, r: noAxis ? 4 : T.r, t: T.t + 4, b: T.b + (partial ? 12 : 0) };
     const s = svgRoot(W, H); host.appendChild(s);
     let vis = ser().filter(x => !x.hidden); const n = o.labels.length, iw = W - MG.l - MG.r, ih = H - MG.t - MG.b, gw = iw / n;
     /* normalize: накопление в долях от итога периода */
@@ -271,7 +272,7 @@ function bars(host, o) {
     const pad = (o.totals || o.valueLabels) && !o.normalize ? (hi - lo) * .08 : 0;
     const ticks = o.normalize && lo >= 0 ? [0, 25, 50, 75, 100] : niceTicks(lo - (lo < 0 && (o.totals || o.valueLabels) ? pad : 0), hi + pad, 4), y0 = ticks[0], y1 = ticks.at(-1), Y = v => MG.t + (1 - (v - y0) / (y1 - y0)) * ih;
     const ax = el('g', { class: 'axis' }, s);
-    ticks.forEach(t => { el('line', { class: t === 0 ? 'zero' : 'gridline', x1: MG.l, x2: W - MG.r, y1: Y(t), y2: Y(t) }, ax); el('text', { x: MG.l - 8, y: Y(t) + 4, 'text-anchor': 'end' }, ax).textContent = minus((o.yFormat || (o.normalize ? (v => nf(v) + '%') : nf))(t)); });
+    ticks.forEach(t => { if (noAxis && t !== 0) return; el('line', { class: t === 0 ? 'zero' : 'gridline', x1: MG.l, x2: W - MG.r, y1: Y(t), y2: Y(t) }, ax); if (noAxis) return; el('text', { x: MG.l - 8, y: Y(t) + 4, 'text-anchor': 'end' }, ax).textContent = minus((o.yFormat || (o.normalize ? (v => nf(v) + '%') : nf))(t)); });
     const labs = o.labels.map((l, i) => { const t = el('text', { x: MG.l + gw * (i + .5), y: H - MG.b + 18, 'text-anchor': 'middle' }, ax); t.textContent = l; return t; });
     /* подписи оси не слипаются: на узком графике показывается каждая вторая, третья… */
     { const lw = Math.max(...o.labels.map(l => String(l).length)) * 6.6 + 10, every = Math.max(1, Math.ceil(lw / gw)); if (every > 1) labs.forEach((t, i) => { if ((n - 1 - i) % every) t.textContent = ''; }); }
@@ -307,6 +308,8 @@ function bars(host, o) {
       const pick = e => {
         /* onSelectSeries(период, номер серии, серия): нажатие на конкретный столбец или сегмент накопления */
         if (o.onSelectSeries && e && e.clientX != null && e.detail !== 0) { const m = marks.find(m => { if (!m) return false; const b = m.r.getBoundingClientRect(); return e.clientX >= b.left && e.clientX <= b.right && e.clientY >= b.top && e.clientY <= b.bottom; }); if (m) return o.onSelectSeries(i, m.x.k, o.series[m.x.k]); }
+        /* drill: true — нажатие только открывает детализацию (onSelect(i)), столбец не остаётся выбранным */
+        if (o.drill) return o.onSelect && o.onSelect(i);
         st.sel = st.sel === i && o.toggleSelect !== false ? -1 : i; paintSel(); o.onSelect && o.onSelect(st.sel < 0 ? null : st.sel); };
       hit.addEventListener('pointerenter', on); hit.addEventListener('pointermove', e => tip.move(e)); hit.addEventListener('pointerleave', off);
       hit.addEventListener('focus', () => { const r = hit.getBoundingClientRect(); on({ clientX: r.left + r.width / 2, clientY: r.top + 30 }); }); hit.addEventListener('blur', off);
@@ -460,6 +463,10 @@ function heatmap(host, o) {
   host = $(host); const ctl = { host };
   const obj = x => x != null && typeof x === 'object' ? x : { value: x }, lab = x => x != null && typeof x === 'object' ? x : { label: x };
   const head = x => { const l = lab(x); return esc(l.label) + (l.sub ? `<span class="hr-th-sub">${esc(l.sub)}</span>` : ''); };
+  /* строки-ветки: у строки { label, depth, open } — отступ по глубине и стрелка раскрытия (open: true/false; без open — лист); нажатие зовёт onToggle(строка) */
+  const rowHead = (rw, r) => { const l = lab(rw); if (!o.rows.some(x => lab(x).open != null || lab(x).depth)) return head(rw);
+    const tog = l.open == null ? '<span class="hr-tree-toggle" aria-hidden="true"></span>' : `<button type="button" class="hr-tree-toggle" data-toggle="${r}" aria-expanded="${!!l.open}" aria-label="${l.open ? 'Свернуть' : 'Развернуть'}: ${esc(l.label)}"></button>`;
+    return `<div class="hr-tree-cell" style="--depth:${l.depth || 0}">${tog}<span>${head(rw)}</span></div>`; };
   const draw = () => {
     host.classList.add('hr-heatmap');
     const cells = (o.values || []).map(row => row.map(obj)), flat = cells.flat().map(x => x.value).filter(v => v != null);
@@ -468,7 +475,7 @@ function heatmap(host, o) {
     const can = (r, c, x) => !!o.onSelect && (!o.canSelect || o.canSelect(r, c, x.value) !== false);
     const mx = o.max ?? Math.max(...flat), lvl = v => v == null ? -1 : v <= 0 ? 0 : Math.min(5, 1 + Math.floor(v / (mx || 1) * 4.999));
     host.innerHTML = `<div class="hr-table-scroll"><table class="hr-table"><thead><tr><th scope="col">${esc(o.rowTitle || '')}</th>${o.cols.map((c, i) => `<th scope="col" style="text-align:center"${i === o.selectedCol ? ' aria-current="true"' : ''}>${head(c)}${pc.has(i) && !lab(c).sub ? '<span class="hr-th-sub">неполный</span>' : ''}</th>`).join('')}</tr></thead><tbody>` +
-      o.rows.map((rw, r) => `<tr><th scope="row">${head(rw)}</th>${cells[r].map((x, c) => { const l = lvl(x.value), sub = x.sub ? `<small>${esc(x.sub)}</small>` : '';
+      o.rows.map((rw, r) => `<tr><th scope="row">${rowHead(rw, r)}</th>${cells[r].map((x, c) => { const l = lvl(x.value), sub = x.sub ? `<small>${esc(x.sub)}</small>` : '';
         if (l < 0) return `<td><span class="hr-heat-cell na"${x.text ? '' : ' title="Нет данных"'}>${esc(x.text ?? '—')}</span></td>`;
         const btn = can(r, c, x);
         return `<td>${btn ? `<button type="button" class="hr-heat-cell"` : `<span class="hr-heat-cell" tabindex="0"`} data-r="${r}" data-c="${c}"${c === o.selectedCol ? ' aria-current="true"' : ''}${isP(x, c) ? ' data-partial' : ''}${sub ? ' data-sub' : ''} style="--h:var(--hr-heat-${l});${l >= 4 ? '--ink:var(--hr-on-fill)' : ''}">${esc(x.text ?? f(x.value))}${sub}${btn ? '</button>' : '</span>'}</td>`; }).join('')}</tr>`).join('') + '</tbody></table></div>' +
@@ -476,6 +483,7 @@ function heatmap(host, o) {
     $$('.hr-heat-cell[data-r]', host).forEach(b => { const r = +b.dataset.r, c = +b.dataset.c, x = cells[r][c];
       bindTip(b, () => tipHtml(esc(lab(o.rows[r]).label), [['var(--hr-heat-4)', esc(lab(o.cols[c]).label), esc(x.text ?? f(x.value)) + (x.sub ? ` <span>${esc(x.sub)}</span>` : '')]], [isP(x, c) ? 'Неполные данные' : '', x.note || o.note].filter(Boolean).join(' · ')));
       if (b.tagName === 'BUTTON') b.addEventListener('click', () => o.onSelect(r, c, x.value)); });
+    $$('[data-toggle]', host).forEach(b => b.addEventListener('click', () => o.onToggle?.(+b.dataset.toggle)));
     if (window.HRUI) HRUI.bindTableScroll($('.hr-table-scroll', host));
   };
   ctl.redraw = draw; ctl.update = n => { Object.assign(o, n); draw(); }; ctl.destroy = () => { host.innerHTML = ''; tip.hide(); };
@@ -487,22 +495,23 @@ function heatmap(host, o) {
    'all' — у каждой точки, если на подпись хватает ~70 px, иначе у главных), type 'line' | 'area' | 'bars' (для KPI-карточки:
    столбики цвета метрики, отрицательные ниже нуля), color, format.
    Подсказка по наведению (по умолчанию включена, tip: false — выключить): период (tipLabels[i], иначе labels[i]) и значение
-   (name — подпись значения, lastNote — пометка у последней точки). При подписях, зависящих от ширины, график перерисовывается сам.
+   (name — подпись значения, lastNote — пометка у последней точки). Наведённая точка отмечается кружком на линии (у столбиков — полосой). При подписях, зависящих от ширины, график перерисовывается сам.
    ========================================================= */
 function spark(host, o) {
-  host = $(host); const ctl = { host };
+  host = $(host); const ctl = { host }; let pos = [];
   const labelsNow = () => typeof o.labels === 'function' ? o.labels(host.clientWidth) : o.labels;
   const draw = () => {
     const H = o.height || 40, W = 300, d = (o.values || []).filter(v => v != null), n = o.values?.length || 0, labels = labelsNow();
     host.classList.add('hr-spark'); if (o.color != null) host.style.setProperty('--metric-color', color(o.color, 0)); else host.style.removeProperty('--metric-color');   /* без color — цвет метрики карточки (data-series / data-hr-metric) */ if (o.height) host.style.height = H + 'px';
     if (!d.length) { host.innerHTML = '<span class="hr-meta">нет данных</span>'; return; }
-    let inner, vals = '';
+    let inner, vals = ''; pos = [];
     if (o.type === 'bars') {
       const max = Math.max(...d.map(Math.abs)) || 1, mid = H / 2, bw = W / n * .56;
       inner = `<line x1="0" x2="${W}" y1="${mid}" y2="${mid}" stroke="var(--hr-line-strong)" vector-effect="non-scaling-stroke"/>` + o.values.map((v, i) => { if (v == null) return ''; const x = (i + .5) * W / n - bw / 2, hh = Math.max(2, Math.abs(v) / max * (mid - 3));
         return `<rect x="${x}" y="${v >= 0 ? mid - hh : mid}" width="${bw}" height="${hh}" rx="2" fill="var(--metric-color)" opacity="${i === n - 1 ? 1 : .42}"/>`; }).join('');
     } else {
       const pad = 6, min = Math.min(...d), sp = Math.max(...d) - min || 1, pts = o.values.map((v, i) => v == null ? null : [i / Math.max(1, n - 1) * W, pad + (1 - (v - min) / sp) * (H - pad * 2)]).filter(Boolean), line = pts.map(p => p.map(c => c.toFixed(1)).join(',')).join(' ');
+      pos = o.values.map((v, i) => v == null ? null : [i / Math.max(1, n - 1) * 100, (pad + (1 - (v - min) / sp) * (H - pad * 2)) / H * 100]);
       inner = (o.type === 'area' || o.area ? `<polygon class="area" points="0,${H} ${line} ${W},${H}"/>` : '') + `<polyline class="line" points="${line}"/>`;
       if (o.dot !== false) host.dataset.dot = (pts.at(-1)[1] / H * 100).toFixed(2);
       /* подписи значений: у главных точек (первая, минимум, максимум, последняя) или у всех, если хватает места (только для крупного спарклайна) */
@@ -520,11 +529,16 @@ function spark(host, o) {
   const onMove = e => {
     if (o.tip === false || !o.values?.some(v => v != null)) return;
     const i = near(e); if (i < 0) return;
-    if (i === shown) { tip.move(e); return; } shown = i;
+    if (i === shown) { tip.move(e); return; } shown = i; mark(i);
     const v = o.values[i], period = o.tipLabels?.[i] ?? labelsNow()?.[i] ?? '', c = getComputedStyle(host).getPropertyValue('--metric-color').trim() || color(o.color ?? 1, 0);
     tip.show(tipHtml(esc(period), [[c, esc(o.name || 'Значение'), v == null ? '—' : esc((o.format || nf)(v))]], i === o.values.length - 1 && o.lastNote ? esc(o.lastNote) : ''), e);
   };
-  const onLeave = () => { shown = -1; tip.hide(); };
+  /* отметка наведённой точки: кружок на линии и тонкая направляющая (у столбиков — полоса столбца) */
+  const mark = i => { let m = host.querySelector('.hr-spark-mark'); if (i < 0) { m?.remove(); return; }
+    const n = o.values.length, p = o.type === 'bars' ? [(i + .5) / n * 100, 50] : pos[i]; if (!p) { m?.remove(); return; }
+    if (!m) { m = document.createElement('span'); m.className = 'hr-spark-mark'; host.appendChild(m); }
+    m.dataset.kind = o.type === 'bars' ? 'col' : 'dot'; m.style.left = p[0].toFixed(2) + '%'; m.style.top = p[1].toFixed(2) + '%'; if (o.type === 'bars') m.style.width = (100 / n * .8).toFixed(2) + '%'; };
+  const onLeave = () => { shown = -1; mark(-1); tip.hide(); };
   host.addEventListener('pointermove', onMove); host.addEventListener('pointerleave', onLeave);
   if (o.tip !== false) host.dataset.tip = '';
   /* подписи зависят от ширины: перерисовка, когда ширина заметно изменилась */
@@ -573,6 +587,114 @@ function pyramid(host, o) {
       if (inter) b.addEventListener('click', () => o.onSelect(r, k)); });
   };
   ctl.redraw = draw; ctl.update = n => { Object.assign(o, n); draw(); }; ctl.destroy = () => { host.innerHTML = ''; };
+  draw(); return ctl;
+}
+
+/* =========================================================
+   Потоки: слева узлы-источники, справа узлы-получатели, между ними ленты шириной в значение («откуда — куда»,
+   «направление — вид»). Высота узла пропорциональна сумме его лент, ленты берут цвет узла справа.
+   from:[{ key, name, sub?, color? }], to:[{ key, name, sub?, color? }], links:[{ from, to, value }], height (по умолчанию 300),
+   onSelect({ type: 'link', from, to, value } | { type: 'from' | 'to', key, value }) — нажатие на ленту или на узел
+   ========================================================= */
+function flow(host, o) {
+  if (o.center) return flowThrough(host, o);
+  host = $(host); const ctl = { host }, f = v => (o.format || nf)(v), inter = !!o.onSelect, GAP = 10, MIN = 34, SVGW = 100;
+  const draw = () => {
+    tip.hide(); host.innerHTML = '';
+    const links = (o.links || []).filter(l => l.value > 0), total = links.reduce((a, l) => a + l.value, 0);
+    if (!total) { host.appendChild(emptyBox(o)); return; }
+    const sum = (key, k) => links.filter(l => l[key] === k).reduce((a, l) => a + l.value, 0);
+    const L = o.from.map(n => ({ ...n, value: sum('from', n.key), color: color(n.color ?? 'muted') })).filter(n => n.value > 0);
+    const R = o.to.map((n, i) => ({ ...n, value: sum('to', n.key), color: color(n.color, i) })).filter(n => n.value > 0);
+    const base = o.height || 300, scale = (base - GAP * (Math.max(L.length, R.length) - 1)) / total;
+    const stack = nodes => { let y = 0; nodes.forEach(n => { n.h = Math.max(MIN, n.value * scale); n.y = y; y += n.h + GAP; }); return y - GAP; };
+    const hL = stack(L), hR = stack(R), H = Math.max(hL, hR, base);
+    L.forEach(n => { n.y += (H - hL) / 2; }); R.forEach(n => { n.y += (H - hR) / 2; });   /* столбцы по центру */
+    const cursorL = new Map(L.map(n => [n.key, n.y])), cursorR = new Map(R.map(n => [n.key, n.y]));
+    const ribbons = [];
+    for (const r of R) for (const l of L) { const k = links.find(x => x.from === l.key && x.to === r.key); if (!k) continue;
+      const a = k.value / l.value * l.h, b = k.value / r.value * r.h, ya = cursorL.get(l.key), yb = cursorR.get(r.key); cursorL.set(l.key, ya + a); cursorR.set(r.key, yb + b);
+      ribbons.push({ k, l, r, d: `M0,${ya} C${SVGW / 2},${ya} ${SVGW / 2},${yb} ${SVGW},${yb} L${SVGW},${yb + b} C${SVGW / 2},${yb + b} ${SVGW / 2},${ya + a} 0,${ya + a} Z` }); }
+    const node = (n, side, i) => `<${inter ? 'button type="button"' : 'div tabindex="0"'} class="hr-flow-node" data-side="${side}" data-i="${i}" style="top:${n.y}px;height:${n.h}px;--c:${n.color};--glow:${glow(n.color)}"><span class="hr-flow-bar"></span><span class="hr-flow-label"><b>${esc(n.name)}</b><small>${f(n.value)} · ${nf(n.value / total * 100)}%${n.sub ? ' · ' + esc(n.sub) : ''}</small></span></${inter ? 'button' : 'div'}>`;
+    host.innerHTML = `<div class="hr-flow" style="--flow-h:${H}px"><div class="hr-flow-col">${L.map((n, i) => node(n, 'from', i)).join('')}</div>` +
+      `<svg class="hr-flow-svg" viewBox="0 0 ${SVGW} ${H}" preserveAspectRatio="none" aria-hidden="false">${ribbons.map((x, i) => `<path class="hr-flow-link" data-i="${i}" tabindex="0" role="${inter ? 'button' : 'img'}" d="${x.d}" style="--c:${x.r.color};--glow:${glow(x.r.color)}" aria-label="${esc(`${x.l.name} → ${x.r.name}: ${f(x.k.value)}`)}"></path>`).join('')}</svg>` +
+      `<div class="hr-flow-col">${R.map((n, i) => node(n, 'to', i)).join('')}</div></div>`;
+    const root = $('.hr-flow', host), paths = $$('.hr-flow-link', root), lit = on => paths.forEach((p, i) => p.classList.toggle('on', on(ribbons[i])));
+    root.classList.add('is-ready');
+    paths.forEach((p, i) => { const x = ribbons[i];
+      bindTip(p, () => tipHtml(`${esc(x.l.name)} → ${esc(x.r.name)}`, [[x.r.color, 'Значение', f(x.k.value)], ['var(--hr-text-2)', `Доля «${esc(x.l.name)}»`, nf(x.k.value / x.l.value * 100) + '%'], ['var(--hr-text-2)', `Доля «${esc(x.r.name)}»`, nf(x.k.value / x.r.value * 100) + '%']]));
+      p.addEventListener('pointerenter', () => { root.classList.add('is-hl'); lit(y => y === x); }); p.addEventListener('pointerleave', () => { root.classList.remove('is-hl'); lit(() => false); });
+      if (inter) { const go = () => o.onSelect({ type: 'link', from: x.l.key, to: x.r.key, value: x.k.value }); p.addEventListener('click', go); p.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }); } });
+    $$('.hr-flow-node', root).forEach(b => { const side = b.dataset.side, n = (side === 'from' ? L : R)[+b.dataset.i], mine = x => (side === 'from' ? x.l : x.r) === n;
+      bindTip(b, () => tipHtml(esc(n.name), ribbons.filter(mine).map(x => [x.r.color, esc(side === 'from' ? x.r.name : x.l.name), f(x.k.value)]), `${nf(n.value / total * 100)}% от всех`));
+      b.addEventListener('pointerenter', () => { root.classList.add('is-hl'); lit(mine); }); b.addEventListener('pointerleave', () => { root.classList.remove('is-hl'); lit(() => false); });
+      if (inter) b.addEventListener('click', () => o.onSelect({ type: side, key: n.key, value: n.value })); });
+  };
+  ctl.redraw = draw; ctl.update = n => { Object.assign(o, n); draw(); }; ctl.destroy = () => { host.innerHTML = ''; tip.hide(); };
+  draw(); return ctl;
+}
+
+/* Потоки через узел: в центре два круга — сколько пришло и сколько ушло (площадь круга пропорциональна числу), слева ленты
+   из источников входят в левый круг, из правого круга ленты расходятся к получателям. Рисуется одним SVG в пикселях ширины
+   контейнера (при смене ширины перерисовывается), подписи узлов — разметкой поверх.
+   flow(h, { center: { name }, from: [{ key, name, value, color? }], to: [{ key, name, value, color? }], inColor (2), outColor (6),
+   inName ('Пришли'), outName ('Ушли'), height, onSelect({ type: 'from' | 'to', key, value } | { type: 'in' | 'out' }) }) */
+function flowThrough(host, o) {
+  host = $(host); const ctl = { host }, f = v => (o.format || nf)(v), inter = !!o.onSelect, GAP = 8, MIN = 30, BAR = 9;
+  let lastW = 0;
+  const draw = () => {
+    tip.hide(); host.innerHTML = '';
+    const cin = color(o.inColor ?? 2), cout = color(o.outColor ?? 6), inName = o.inName || 'Пришли', outName = o.outName || 'Ушли';
+    const L = (o.from || []).filter(n => n.value > 0).map(n => ({ ...n, c: n.color != null ? color(n.color) : cin }));
+    const R = (o.to || []).filter(n => n.value > 0).map(n => ({ ...n, c: n.color != null ? color(n.color) : cout }));
+    const inT = L.reduce((a, n) => a + n.value, 0), outT = R.reduce((a, n) => a + n.value, 0), maxT = Math.max(inT, outT);
+    if (!maxT) { host.appendChild(emptyBox(o)); return; }
+    const W = Math.max(320, host.clientWidth || 720); lastW = W;
+    const n = Math.max(L.length, R.length, 1), base = Math.max(o.height || 300, n * (MIN + GAP));
+    const scale = (base - GAP * (n - 1)) / maxT;
+    const stack = nodes => { let y = 0; nodes.forEach(x => { x.h = Math.max(MIN, x.value * scale); x.y = y; y += x.h + GAP; }); return Math.max(0, y - GAP); };
+    const hL = stack(L), hR = stack(R), H = Math.max(hL, hR, base), cy = H / 2;
+    L.forEach(x => { x.y += (H - hL) / 2; }); R.forEach(x => { x.y += (H - hR) / 2; });
+    /* колонки подписей по краям, между ними ленты и два круга; диаметр — от площади: круг вдвое больше по числу вдвое больше по площади */
+    const labelW = Math.max(96, Math.min(190, W * .2)), xl = labelW + BAR, xr = W - labelW - BAR;
+    const D = Math.max(48, Math.min(H * .72, (xr - xl) / 3.2, 170)), dia = v => v ? Math.max(30, D * Math.sqrt(v / maxT)) : 0;
+    const dL = dia(inT), dR = dia(outT), g = 10, span = dL + dR + (dL && dR ? g : 0), cxL = (xl + xr) / 2 - span / 2 + dL / 2, cxR = cxL + dL / 2 + (dL && dR ? g : 0) + dR / 2;
+    const ribbon = (x0, y0a, y0b, x1, y1a, y1b) => { const m = (x0 + x1) / 2; return `M${x0},${y0a} C${m},${y0a} ${m},${y1a} ${x1},${y1a} L${x1},${y1b} C${m},${y1b} ${m},${y0b} ${x0},${y0b} Z`; };
+    /* ленты заканчиваются в центре круга, круг рисуется поверх: поток «входит» в круг без зазора */
+    const fan = (nodes, total, d, toCenter, cx) => { let c = cy - d * .42; return nodes.map(x => { const t = x.value / total * d * .84, a = c; c += t;
+      return toCenter ? ribbon(xl, x.y, x.y + x.h, cx, a, a + t) : ribbon(cx, a, a + t, xr, x.y, x.y + x.h); }); };
+    const pl = fan(L, inT || 1, dL, true, cxL), pr = fan(R, outT || 1, dR, false, cxR);
+    const circle = (cx, d, c, value, name, side) => d ? `<g class="hr-flow-circle" data-circle="${side}" tabindex="0" role="${inter ? 'button' : 'img'}" aria-label="${esc(name)}: ${f(value)}" style="--c:${c}">
+        <circle cx="${cx}" cy="${cy}" r="${d / 2}"></circle>
+        ${d >= 56 ? `<text x="${cx}" y="${cy + 2}" text-anchor="middle" dominant-baseline="middle" class="hr-flow-circle-value">${f(value)}</text>` : ''}
+        <text x="${cx}" y="${cy + d / 2 + 16}" text-anchor="middle" class="hr-flow-circle-name">${esc(name.toLowerCase())}${d < 56 ? ' ' + f(value) : ''}</text></g>` : '';
+    const svg = `<svg class="hr-flow-svg" width="${W}" height="${H + 24}" viewBox="0 0 ${W} ${H + 24}">` +
+      pl.map((d, i) => `<path class="hr-flow-link" data-side="from" data-i="${i}" d="${d}" style="--c:${L[i].c}"></path>`).join('') +
+      pr.map((d, i) => `<path class="hr-flow-link" data-side="to" data-i="${i}" d="${d}" style="--c:${R[i].c}"></path>`).join('') +
+      L.map(x => `<rect x="${labelW}" y="${x.y}" width="${BAR}" height="${x.h}" rx="4" fill="${x.c}"></rect>`).join('') +
+      R.map(x => `<rect x="${xr}" y="${x.y}" width="${BAR}" height="${x.h}" rx="4" fill="${x.c}"></rect>`).join('') +
+      circle(cxL, dL, cin, inT, inName, 'in') + circle(cxR, dR, cout, outT, outName, 'out') +
+      (o.center?.name ? `<text x="${(cxL - dL / 2 + cxR + dR / 2) / 2}" y="${Math.max(14, cy - Math.max(dL, dR) / 2 - 12)}" text-anchor="middle" class="hr-flow-center-name">${esc(o.center.name)}</text>` : '') + '</svg>';
+    const tag = inter ? 'button type="button"' : 'div tabindex="0"', end = inter ? 'button' : 'div';
+    const label = (x, side, i, total) => `<${tag} class="hr-flow-tag" data-side="${side}" data-i="${i}" style="top:${x.y + x.h / 2}px;${side === 'from' ? `left:0;width:${labelW - 8}px;text-align:right` : `left:${xr + BAR + 8}px;right:0`}"><b>${esc(x.name)}</b><small>${f(x.value)} · ${nf(x.value / total * 100)}%</small></${end}>`;
+    host.innerHTML = `<div class="hr-flow-through" style="height:${H + 24}px">${svg}${L.map((x, i) => label(x, 'from', i, inT)).join('')}${R.map((x, i) => label(x, 'to', i, outT)).join('')}</div>`;
+    const root = $('.hr-flow-through', host), paths = $$('.hr-flow-link', root);
+    const lit = (side, i) => { root.classList.toggle('is-hl', side != null); paths.forEach(p => p.classList.toggle('on', p.dataset.side === side && (i < 0 || +p.dataset.i === i))); };
+    const hook = (el, side, i) => { const x = (side === 'from' ? L : R)[i], total = side === 'from' ? inT : outT;
+      bindTip(el, () => tipHtml(side === 'from' ? `${esc(x.name)} → ${esc(o.center?.name || '')}` : `${esc(o.center?.name || '')} → ${esc(x.name)}`, [[x.c, esc(side === 'from' ? inName : outName), f(x.value)], ['var(--hr-text-2)', 'Доля', nf(x.value / total * 100) + '%']]));
+      el.addEventListener('pointerenter', () => lit(side, i)); el.addEventListener('pointerleave', () => lit(null, -1));
+      if (inter) el.addEventListener('click', () => o.onSelect({ type: side, key: x.key, value: x.value })); };
+    paths.forEach(p => hook(p, p.dataset.side, +p.dataset.i));
+    $$('.hr-flow-tag', root).forEach(b => hook(b, b.dataset.side, +b.dataset.i));
+    $$('.hr-flow-circle', root).forEach(c => { const side = c.dataset.circle, total = side === 'in' ? inT : outT;
+      bindTip(c, () => tipHtml(esc(o.center?.name || ''), [[cin, esc(inName), f(inT)], [cout, esc(outName), f(outT)]], inT && outT ? `${esc(inName)} к ${esc(outName.toLowerCase())}: ${nf(inT / outT, 1)} : 1` : ''));
+      c.addEventListener('pointerenter', () => lit(side === 'in' ? 'from' : 'to', -1)); c.addEventListener('pointerleave', () => lit(null, -1));
+      if (inter) { const go = () => o.onSelect({ type: side, value: total }); c.addEventListener('click', go); c.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }); } });
+  };
+  /* ширина контейнера меняется — геометрия пересчитывается */
+  const watch = window.ResizeObserver ? new ResizeObserver(() => { if (host.isConnected && Math.abs((host.clientWidth || 0) - lastW) > 4) draw(); }) : null;
+  watch?.observe(host);
+  ctl.redraw = draw; ctl.update = n => { Object.assign(o, n); draw(); }; ctl.destroy = () => { watch?.disconnect(); host.innerHTML = ''; tip.hide(); };
   draw(); return ctl;
 }
 
@@ -763,6 +885,6 @@ cell.ring = (value, c = {}) => { const max = c.max ?? 100, size = c.size || 64, 
 /* Полоса прогресса с целью: HTML-строка */
 cell.progress = (value, c = {}) => { const max = c.max ?? 100; return `<span class="hr-bullet-track" role="img" aria-label="${esc(c.aria || nf(value / max * 100) + '%')}"><i style="width:${Math.max(0, Math.min(100, value / max * 100))}%"></i>${c.target != null ? `<s style="left:${Math.min(100, c.target / max * 100)}%"></s>` : ''}</span>`; };
 
-window.HRChart = { onFill, rings, gauge, scatter, dumbbell, treemap, line, bars, hbars, donut, waterfall, heatmap, spark, funnel, pyramid, share, range, timeline, bullets, diverge, cell, tone, median,
+window.HRChart = { onFill, rings, gauge, scatter, dumbbell, treemap, line, bars, hbars, donut, waterfall, heatmap, spark, funnel, pyramid, flow, share, range, timeline, bullets, diverge, cell, tone, median,
   tip, bindTip, tipHtml, color, rank, fmt, esc, niceTicks, roving };
 })();
