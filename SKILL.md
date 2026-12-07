@@ -29,7 +29,7 @@ description: Дизайн-система HTML-отчётов и дашбордо
 | Демо | `demo/design_demo.html`; исходники в `demo/`, сборка `python3 scripts/build_demo.py` |
 | Встраивание | `python3 scripts/embed.py страница.html` или `embed(html)` из `scripts/embed.py`; в проекте сборщики вызывают `apply_dashboard_contract(html, design_system="v2")` из `dashboards/dashboard_contract.py` — это тот же код |
 | Отчёты | папка, которую назвал пользователь; в проекте — `dashboards/<имя отчёта>/`: сборщик в `build/`, команды пересборки в его `README.md`; оформление без данных пересобирает `dashboards/dashboard_design/rebuild_reports.py`; поиск использований — `grep -rn "имя" dashboards/*/build` |
-| Копии библиотеки | только для выкладки в другие репозитории; в проекте — пакеты для BI-платформы (`dashboards/<имя отчёта>/dataloom/web/`), обновляются их `sync_design.py` |
+| Копии библиотеки | только для выкладки в другие репозитории; в проекте — пакеты для BI-платформы (`dashboards/<имя отчёта>/dataloom/web/`), обновляются их `sync_design.py`; общие стили сайта отчётов в корпоративном репозитории (`hr_dataloom`, `dashboards/common/web/`) — `python3 dashboards/dataloom_local.py styles`: там это готовые файлы без упоминаний системы и скилла, своего обновления у них нет |
 | Правила отчётов | правила этого скилла; в проекте ещё `HR_metrics/AGENTS.md`, палитра `docs/design/цветовая_палитра_компании.md`, единый промт `docs/design/HTML_DASHBOARD_GUIDELINES.md` |
 
 ## Команды

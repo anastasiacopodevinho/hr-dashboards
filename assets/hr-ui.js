@@ -602,7 +602,8 @@ function suggest(input, o = {}) {
 /* ---------- Скелетоны: серые заглушки на месте содержимого, пока данные загружаются ----------
    HRUI.skeleton(вид, { label, rows }) → HTML-строка. Вид: 'page' — шапка, сайдбар, полоса, KPI и блок с графиком (первая загрузка
    отчёта); 'kpis' — ряд карточек; 'chart' — блок с графиком; 'table' — строки таблицы (rows, по умолчанию 6); 'list' — строки списка.
-   Заглушка повторяет раскладку будущего содержимого, чтобы при появлении данных страница не прыгала. label читает экранный диктор. */
+   Заглушка повторяет раскладку будущего содержимого, чтобы при появлении данных страница не прыгала. label читает экранный диктор;
+   в виде 'page' он ещё и виден в заглушке шапки: первая загрузка отчёта бывает долгой, и без подписи не понять, что происходит. */
 function skeleton(kind = 'page', o = {}) {
   const bar = (w, h = 12, extra = '') => `<span class="hr-skel" style="width:${w};height:${h}px${extra}"></span>`;
   const kpi = () => `<div class="hr-skel-card">${bar('40%', 12)}${bar('55%', 30)}${bar('70%', 10)}${bar('100%', 54, ';margin-top:auto')}</div>`;
@@ -612,7 +613,7 @@ function skeleton(kind = 'page', o = {}) {
   const list = (n = o.rows || 6) => `<div class="hr-skel-rows">${Array.from({ length: n }, (_, i) => `<div class="hr-skel-row" data-list>${bar('22px', 22, ';border-radius:50%')}${bar(`${44 + (i * 13) % 34}%`, 12)}</div>`).join('')}</div>`;
   const side = () => `<aside class="hr-sidebar hr-skel-side">${bar('60%', 18)}${Array.from({ length: 9 }, (_, i) => bar(`${55 + (i * 11) % 35}%`, 12)).join('')}</aside>`;
   const body = { kpis: () => kpis(o.count), chart, table: () => rows(), list: () => list(),
-    page: () => `<span class="hr-skel hr-skel-hero"></span><div class="hr-layout">${side()}<main class="hr-main"><div class="hr-skel-line">${bar('260px', 34, ';border-radius:999px')}${bar('200px', 34, ';border-radius:999px;margin-left:auto')}</div>${kpis(4)}${chart()}</main></div>` }[kind] || chart;
+    page: () => `<span class="hr-skel hr-skel-hero">${o.label ? `<span class="hr-skel-label" aria-hidden="true">${escHtml(o.label)}</span>` : ''}</span><div class="hr-layout">${side()}<main class="hr-main"><div class="hr-skel-line">${bar('260px', 34, ';border-radius:999px')}${bar('200px', 34, ';border-radius:999px;margin-left:auto')}</div>${kpis(4)}${chart()}</main></div>` }[kind] || chart;
   return `<div class="hr-skeleton" data-kind="${kind}" role="status" aria-busy="true"><span class="sr-only">${escHtml(o.label || 'Загружаем данные…')}</span>${body()}</div>`;
 }
 

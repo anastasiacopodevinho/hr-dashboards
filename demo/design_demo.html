@@ -527,6 +527,7 @@ body.hr-dashboard {
 .hr-bar > .hr-tabs { grid-column: 1; justify-self: start; max-width: 100%; }
 .hr-bar > .hr-bar-tools { grid-column: 2; }
 .hr-bar[data-stuck] { --hr-bar-h: 34px; --hr-control-h: 30px; }
+.hr-bar:not([data-stuck]) { background: none; }   /* на месте полоса поднята на 8px и своим фоном заходила бы на низ шапки-баннера: в светлой теме — серая ступенька */
 .hr-bar[data-stuck] [data-bar-full] { display: none; }
 .hr-bar[data-stuck] .hr-dropdown-menu { --hr-control-h: 34px; }   /* открытая панель фильтра остаётся обычного размера */
 .hr-bar > .hr-tabs { position: relative; top: auto; height: var(--hr-bar-h); align-items: center; box-shadow: none; }
@@ -592,7 +593,8 @@ body.hr-dashboard {
 .hr-skel { display: block; flex: none; max-width: 100%; border-radius: var(--hr-radius-xs); background: linear-gradient(90deg, var(--hr-skel) 0%, var(--hr-skel-hi) 45%, var(--hr-skel) 90%); background-size: 260% 100%; animation: hr-skel 1.5s linear infinite; }   /* постоянное движение — линейно, без ускорений */
 @keyframes hr-skel { from { background-position: 100% 0; } to { background-position: -60% 0; } }
 @media (prefers-reduced-motion: reduce) { .hr-skel { animation: none; background: var(--hr-skel); } }
-.hr-skel-hero { height: 150px; border-radius: var(--hr-radius-l); }
+.hr-skel-hero { height: 150px; border-radius: var(--hr-radius-l); display: flex; align-items: center; padding: 0 24px; }
+.hr-skel-label { color: var(--hr-text-2); font-size: var(--hr-text-16); font-weight: 500; }   /* подпись загрузки в шапке: что грузится и откуда */
 .hr-skeleton[data-kind="page"] .hr-kpi-grid { grid-template-rows: auto; grid-auto-rows: 0; row-gap: 0; overflow: hidden; }   /* один ряд карточек при любой ширине: одинокая карточка во втором ряду выглядела бы ошибкой */
 .hr-skeleton .hr-main { display: grid; gap: 16px; min-width: 0; }
 .hr-skel-line { display: flex; gap: 12px; align-items: center; }
@@ -719,26 +721,26 @@ button.hr-dropdown-option[aria-pressed="true"]::after { content: ""; margin-left
 /* главная карточка крупнее намеренно: остальные под неё не растягиваются */
 .hr-kpi-grid:has(> .hr-kpi[data-size="hero"]) { grid-auto-rows: auto; }
 /* своей высоты у карточки нет: все карточки одной сетки равны самой высокой из них, а если все короткие — все короткие */
-.hr-kpi { position: relative; display: flex; flex-direction: column; padding: 16px 18px 14px; text-align: left; border-radius: var(--hr-radius-m); background: var(--hr-surface); border: 1px solid var(--hr-line); box-shadow: var(--hr-shadow); overflow: hidden; color: var(--hr-text);
+.hr-kpi { position: relative; display: flex; flex-direction: column; padding: 14px 16px 12px; text-align: left; border-radius: var(--hr-radius-m); background: var(--hr-surface); border: 1px solid var(--hr-line); box-shadow: var(--hr-shadow); overflow: hidden; color: var(--hr-text);
   transition: transform 160ms var(--hr-ease-out), box-shadow 260ms var(--hr-ease-out), border-color 200ms ease; }
 .hr-kpi:not([data-hr-metric]):not([data-series]) { --metric-color: var(--hr-color-1); }
 .hr-kpi[data-hr-detail] { cursor: pointer; }
 .hr-kpi[data-hr-detail]:active { transform: scale(.985); }
-.hr-kpi[data-size="hero"] { grid-column: span 2; grid-row: span 2; padding: 22px 24px 18px; }
+.hr-kpi[data-size="hero"] { grid-column: span 2; grid-row: span 2; padding: 18px 20px 16px; }
 .hr-kpi[data-size="wide"] { grid-column: span 2; }
 .hr-kpi-label { display: flex; align-items: center; gap: 8px; color: var(--hr-text-2); font-size: var(--hr-text-13); font-weight: 600; }
 .hr-kpi-label::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--metric-color, var(--hr-color-1)); flex: none; }
 .hr-kpi-label .hr-help-link { margin: -4px 0 -4px auto; font-size: 0; padding: 4px; color: var(--hr-text-3); }
 .hr-kpi-label .hr-help-link::before { width: 18px; height: 18px; font-size: 11px; }
-.hr-kpi-value { font-weight: 600; font-size: var(--hr-text-28); letter-spacing: -0.02em; line-height: 1.12; margin-top: 8px; font-variant-numeric: tabular-nums; }
-.hr-kpi[data-size="hero"] .hr-kpi-value { font-size: 64px; letter-spacing: -0.04em; line-height: 1; margin-top: 18px; }
+.hr-kpi-value { font-weight: 600; font-size: var(--hr-text-28); letter-spacing: -0.02em; line-height: 1.12; margin-top: 6px; font-variant-numeric: tabular-nums; }
+.hr-kpi[data-size="hero"] .hr-kpi-value { font-size: 52px; letter-spacing: -0.04em; line-height: 1; margin-top: 12px; }
 .hr-kpi-sub { color: var(--hr-text-3); font-size: var(--hr-text-12); margin-top: 2px; }
-.hr-kpi-deltas { display: flex; flex-direction: column; gap: 3px; margin-top: 8px; font-size: var(--hr-text-12); color: var(--hr-text-2); font-weight: 500; }
-.hr-kpi[data-size] .hr-kpi-deltas { flex-direction: row; flex-wrap: wrap; gap: 4px 14px; }
+/* изменения к прошлому периоду и году — в одну строку, на узкой карточке переносятся */
+.hr-kpi-deltas { display: flex; flex-wrap: wrap; gap: 3px 14px; margin-top: 6px; font-size: var(--hr-text-12); color: var(--hr-text-2); font-weight: 500; }
 .hr-kpi-deltas > span { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
 .hr-kpi-deltas em { font-style: normal; color: var(--hr-text-3); font-weight: 400; }
 .hr-kpi-deltas .hr-badge { height: 17px; margin-left: 2px; font-size: 10.5px; }
-.hr-kpi-rows { margin-top: 12px; display: grid; border-top: 1px solid var(--hr-line); }
+.hr-kpi-rows { margin-top: 10px; display: grid; border-top: 1px solid var(--hr-line); }
 .hr-kpi-row + .hr-kpi-row { border-top: 1px solid var(--hr-line); }
 .hr-kpi-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; border-radius: var(--hr-radius-s); font-size: var(--hr-text-13); color: var(--hr-text-2); }
 .hr-kpi-row b { color: var(--hr-text); font-weight: 600; }
@@ -750,8 +752,15 @@ button.hr-kpi-row:disabled { cursor: default; color: var(--hr-text-3); }
 .hr-kpi-row[data-total] { border-top-color: var(--hr-line-strong); color: var(--hr-text); font-weight: 600; }
 .hr-kpi-row[data-total] + .hr-kpi-row { margin-top: 10px; }
 .hr-sub > .hr-kpi-rows { margin-top: 4px; border-top: 0; }
+.hr-kpi .hr-kpi-row { padding-top: 4px; padding-bottom: 4px; }   /* в карточке строки плотнее, чем в списке рядом с графиком */
 .hr-spark { position: relative; margin-top: auto; height: 40px; width: 100%; }
-.hr-kpi[data-size="hero"] .hr-spark { height: 150px; margin-top: 20px; }
+.hr-kpi[data-size="hero"] .hr-spark { height: 150px; margin-top: 16px; }
+/* Тренд рядом с числом. В обычной и широкой карточке спарклайн стоит справа от числа, а не отдельной полосой внизу:
+   сетка KPI с разбивкой и трендом помещается на экран. Только у карточки из числа и спарклайна прямыми детьми. */
+.hr-kpi:not([data-size="hero"]):not([data-size="compact"]):has(> .hr-kpi-value):has(> .hr-spark) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(56px, 44%); column-gap: 12px; align-content: start; }
+.hr-kpi:not([data-size="hero"]):not([data-size="compact"]):has(> .hr-kpi-value):has(> .hr-spark) > * { grid-column: 1 / -1; }
+.hr-kpi:not([data-size="hero"]):not([data-size="compact"]):has(> .hr-kpi-value):has(> .hr-spark) > .hr-kpi-value { grid-column: 1; grid-row: 2; align-self: end; justify-self: start; }
+.hr-kpi:not([data-size="hero"]):not([data-size="compact"]):has(> .hr-kpi-value):has(> .hr-spark) > .hr-spark { grid-column: 2; grid-row: 2; align-self: end; height: 34px; margin-top: 8px; }
 .hr-spark svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .hr-spark .area { fill: var(--metric-color, var(--hr-color-1)); opacity: .2; transition: opacity 260ms ease; }
 .hr-spark .line { fill: none; stroke: color-mix(in srgb, var(--metric-color, var(--hr-color-1)) var(--hr-line-mix), var(--hr-text)); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
@@ -2069,7 +2078,7 @@ HRChart.flow(host, { center: { name }, from: [{ key, name, value }], to: [{ key,
         <div class="hr-kpi-grid" id="k-basic"></div>
       </section>
       <section class="hr-panel">
-        <div class="hr-panel-head"><div><h2 class="hr-section-title">С динамикой</h2><p class="hr-muted">Спарклайн внизу карточки: линия, область или столбцы со знаком. Два сравнения и оценка «лучше / хуже».</p></div></div>
+        <div class="hr-panel-head"><div><h2 class="hr-section-title">С динамикой</h2><p class="hr-muted">Спарклайн справа от числа: линия, область или столбцы со знаком. Два сравнения в одну строку и оценка «лучше / хуже». Карточка плотная, чтобы сетка помещалась на экран.</p></div></div>
         <div class="hr-kpi-grid" id="k-trend"></div>
       </section>
       <section class="hr-panel">
@@ -3853,7 +3862,8 @@ function suggest(input, o = {}) {
 /* ---------- Скелетоны: серые заглушки на месте содержимого, пока данные загружаются ----------
    HRUI.skeleton(вид, { label, rows }) → HTML-строка. Вид: 'page' — шапка, сайдбар, полоса, KPI и блок с графиком (первая загрузка
    отчёта); 'kpis' — ряд карточек; 'chart' — блок с графиком; 'table' — строки таблицы (rows, по умолчанию 6); 'list' — строки списка.
-   Заглушка повторяет раскладку будущего содержимого, чтобы при появлении данных страница не прыгала. label читает экранный диктор. */
+   Заглушка повторяет раскладку будущего содержимого, чтобы при появлении данных страница не прыгала. label читает экранный диктор;
+   в виде 'page' он ещё и виден в заглушке шапки: первая загрузка отчёта бывает долгой, и без подписи не понять, что происходит. */
 function skeleton(kind = 'page', o = {}) {
   const bar = (w, h = 12, extra = '') => `<span class="hr-skel" style="width:${w};height:${h}px${extra}"></span>`;
   const kpi = () => `<div class="hr-skel-card">${bar('40%', 12)}${bar('55%', 30)}${bar('70%', 10)}${bar('100%', 54, ';margin-top:auto')}</div>`;
@@ -3863,7 +3873,7 @@ function skeleton(kind = 'page', o = {}) {
   const list = (n = o.rows || 6) => `<div class="hr-skel-rows">${Array.from({ length: n }, (_, i) => `<div class="hr-skel-row" data-list>${bar('22px', 22, ';border-radius:50%')}${bar(`${44 + (i * 13) % 34}%`, 12)}</div>`).join('')}</div>`;
   const side = () => `<aside class="hr-sidebar hr-skel-side">${bar('60%', 18)}${Array.from({ length: 9 }, (_, i) => bar(`${55 + (i * 11) % 35}%`, 12)).join('')}</aside>`;
   const body = { kpis: () => kpis(o.count), chart, table: () => rows(), list: () => list(),
-    page: () => `<span class="hr-skel hr-skel-hero"></span><div class="hr-layout">${side()}<main class="hr-main"><div class="hr-skel-line">${bar('260px', 34, ';border-radius:999px')}${bar('200px', 34, ';border-radius:999px;margin-left:auto')}</div>${kpis(4)}${chart()}</main></div>` }[kind] || chart;
+    page: () => `<span class="hr-skel hr-skel-hero">${o.label ? `<span class="hr-skel-label" aria-hidden="true">${escHtml(o.label)}</span>` : ''}</span><div class="hr-layout">${side()}<main class="hr-main"><div class="hr-skel-line">${bar('260px', 34, ';border-radius:999px')}${bar('200px', 34, ';border-radius:999px;margin-left:auto')}</div>${kpis(4)}${chart()}</main></div>` }[kind] || chart;
   return `<div class="hr-skeleton" data-kind="${kind}" role="status" aria-busy="true"><span class="sr-only">${escHtml(o.label || 'Загружаем данные…')}</span>${body()}</div>`;
 }
 
