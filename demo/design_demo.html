@@ -289,15 +289,19 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
      1 — основной (бренд, фиолетовый), 2 — второй (бренд, зелёный), 3…7 — дополнительные.
      Графики и легенды берут цвета серий по этому порядку. Смысла у слотов нет: смысл задаёт карта метрик ниже. */
   --hr-color-1: #8515F7; --hr-color-1-on: #FFFFFF; /* основной: фиолетовый бренда */
-  --hr-color-2: #7DD940; --hr-color-2-on: #333333; /* второй: зелёный бренда #92F350, для белого фона чуть глубже, чтобы не сливался */
+  --hr-color-2: #5FB800; --hr-color-2-on: #333333; /* второй: зелёный бренда #92F350, для белого фона глубже — линия читается и не сливается с жёлтым */
   --hr-color-3: #FF91E3; --hr-color-3-on: #333333; /* розовый */
-  --hr-color-4: #FFCD1C; --hr-color-4-on: #333333; /* жёлтый */
-  --hr-color-5: #2170FA; --hr-color-5-on: #FFFFFF; /* синий */
-  --hr-color-6: #FF5703; --hr-color-6-on: #333333; /* оранжевый */
-  --hr-color-7: #5B22A7; --hr-color-7-on: #FFFFFF; /* тёмно-фиолетовый (в гайдбуке #420F7A, для светлого фона — #5B22A7) */
+  --hr-color-4: #FFCF2D; --hr-color-4-on: #333333; /* жёлтый (гайдбук #FFCD1C) */
+  --hr-color-5: #2B77FF; --hr-color-5-on: #FFFFFF; /* синий (гайдбук #2170FA) */
+  --hr-color-6: #D54600; --hr-color-6-on: #FFFFFF; /* оранжевый (гайдбук #FF5703), глубже — отличается от зелёного и жёлтого при нарушениях цветового зрения */
+  --hr-color-7: #410D78; --hr-color-7-on: #FFFFFF; /* тёмно-фиолетовый гайдбука (#420F7A) */
   --hr-color-other: #A3A3AE; --hr-color-other-on: #333333;   /* «Прочее / Другое / Не указано»: всегда серый и последним */
   --hr-color-muted: #7E7E8A;   /* вторая нейтральная серия: остатки, сравнение, прошлый год */
-  /* Значения заливок — оригинальные цвета гайдбука. Для экрана тонкие элементы и текст темнее заливки:
+  /* Палитра подобрана по правилам категориальных палитр (подбор 2026-12, см. «Цвет серий» в reference/principles.md):
+     оттенки гайдбука; заливки не затемняются ради контраста, кроме зелёного и оранжевого; важные пары
+     (первые четыре серии, найм и увольнения, жёлтый и оранжевый, фиолетовый и тёмно-фиолетовый) различаются
+     в цвете (ΔE00 ≥ 20) и при протанопии, дейтеранопии и тританопии (ΔE00 ≥ 10).
+     Для экрана тонкие элементы и текст темнее заливки:
      линия = заливка + доля основного текста (--hr-line-mix), текст цвета метрики — --hr-ink-mix.
      Так на белом получаются оттенки «для светлого фона» из гайдбука, а в тёмной теме берутся его варианты «для графита». */
   --hr-line-mix: 74%;          /* доля цвета в линиях и тонких элементах */
@@ -305,9 +309,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   /* Цвет текста для каждого цвета палитры. Подобран вручную: чистый насыщенный оттенок, читаемый на белом.
      Затемнять цвет подмешиванием серого нельзя — выходит грязный (горчичный, коричневый, болотный).
      Для жёлтого это янтарный: он чище тёмно-жёлтого и не похож на оранжевый «хуже». Годится для чисел и заголовков, не для мелких подписей. */
-  --hr-color-1-ink: #6D1FC8; --hr-color-2-ink: #1F8A3B; --hr-color-3-ink: #C4329F; --hr-color-4-ink: #E08A00;
-  --hr-color-5-ink: #1B5FE0; --hr-color-6-ink: #E0401A; --hr-color-7-ink: #5B22A7;
-  --hr-color-6-deep: #C4260F;   /* глубокий оттенок оранжевого для второй метрики того же смысла; не смесь с серым */
+  --hr-color-1-ink: #6D1FC8; --hr-color-2-ink: #108133; --hr-color-3-ink: #C4329F; --hr-color-4-ink: #E08A00;
+  --hr-color-5-ink: #1B5FE0; --hr-color-6-ink: #D03000; --hr-color-7-ink: #5B22A7;
+  --hr-color-6-deep: #BE1D04;   /* глубокий оттенок оранжевого для второй метрики того же смысла; не смесь с серым */
 
   /* ---- Карта метрик (библиотека метрик): какая метрика какого цвета ----
      Правится здесь одной строкой. Привязка необязательна: график без метрики рисуется основным цветом.
@@ -338,8 +342,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
   /* Оценка «лучше / хуже» и статусы */
   --hr-good-ink: var(--hr-color-2-ink); --hr-good-bg: rgb(146 243 80 / .22);
-  --hr-bad-ink: var(--hr-color-6-ink); --hr-bad-bg: rgb(255 87 3 / .11);
-  --hr-warn-ink: var(--hr-color-4-ink); --hr-warn-bg: rgb(255 205 28 / .55);
+  --hr-bad-ink: var(--hr-color-6-ink); --hr-bad-bg: rgb(213 70 0 / .11);
+  --hr-warn-ink: var(--hr-color-4-ink); --hr-warn-bg: rgb(255 207 45 / .55);
 
   /* Тепловая шкала: одна фиолетовая семья */
   --hr-heat-0: #EBEBEB; --hr-heat-1: #E7D5FE; --hr-heat-2: #D0AEFC; --hr-heat-3: #B682FA; --hr-heat-4: #9C4CF8; --hr-heat-5: #8515F7;
@@ -362,13 +366,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   --hr-glow-a: rgb(133 21 247 / .30); --hr-glow-b: rgb(146 243 80 / .08);
   --hr-accent: #B57CFF; --hr-accent-ink: #C9A2FF; --hr-accent-soft: rgb(181 124 255 / .15); --hr-on-accent: #222222; --hr-on-fill: #222222;
   --hr-seg-track: #2A2A2A; --hr-seg-thumb: #555555; --hr-pill-hi: .10; --hr-pill-fill: 60%; --hr-tab-fill: 20%; --hr-tab-edge: 42%; --hr-tab-shine: .10; --hr-pill-edge: .16;
-  --hr-color-1: #B57CFF; --hr-color-2: #B8F47E; --hr-color-3: #FFB7EB; --hr-color-4: #FFE27B; --hr-color-5: #78ACFF; --hr-color-6: #FF975E; --hr-color-7: #9F72E8;
-  --hr-color-1-ink: #C9A2FF; --hr-color-2-ink: #B8F47E; --hr-color-3-ink: #FFB7EB; --hr-color-4-ink: #FFE27B; --hr-color-5-ink: #8DB9FF; --hr-color-6-ink: #FF975E; --hr-color-7-ink: #B796F0; --hr-color-6-deep: #F0683C;
-  --hr-color-1-on: #222222; --hr-color-2-on: #222222; --hr-color-3-on: #222222; --hr-color-4-on: #222222; --hr-color-5-on: #222222; --hr-color-6-on: #222222; --hr-color-7-on: #222222; --hr-color-other-on: #222222;
+  /* Насыщенные цвета гайдбука, поднятые до читаемости на графите (линия ≥ 3:1 на #333333).
+     Тёмно-фиолетовый здесь — светлая лаванда: тёмный оттенок на тёмном фоне не виден и сливается с основным. */
+  --hr-color-1: #9755FF; --hr-color-2: #B3FF88; --hr-color-3: #ED80D1; --hr-color-4: #FAC90E; --hr-color-5: #2675FF; --hr-color-6: #FF7343; --hr-color-7: #C1A4FF;
+  --hr-color-1-ink: #C9A2FF; --hr-color-2-ink: #B3FF88; --hr-color-3-ink: #ED80D1; --hr-color-4-ink: #FAC90E; --hr-color-5-ink: #8DB9FF; --hr-color-6-ink: #FF975E; --hr-color-7-ink: #C1A4FF; --hr-color-6-deep: #D65021;
+  --hr-color-1-on: #FFFFFF; --hr-color-2-on: #222222; --hr-color-3-on: #222222; --hr-color-4-on: #222222; --hr-color-5-on: #FFFFFF; --hr-color-6-on: #222222; --hr-color-7-on: #222222; --hr-color-other-on: #222222;
   --hr-color-other: #7C7C86; --hr-color-muted: #A0A0AA; --hr-line-mix: 100%; --hr-ink-mix: 70%;
-  --hr-good-ink: var(--hr-color-2-ink); --hr-good-bg: rgb(184 244 126 / .13);
-  --hr-bad-ink: var(--hr-color-6-ink); --hr-bad-bg: rgb(255 151 94 / .14);
-  --hr-warn-ink: #FFE27B; --hr-warn-bg: rgb(255 226 123 / .12);
+  --hr-good-ink: var(--hr-color-2-ink); --hr-good-bg: rgb(179 255 136 / .13);
+  --hr-bad-ink: var(--hr-color-6-ink); --hr-bad-bg: rgb(255 115 67 / .14);
+  --hr-warn-ink: var(--hr-color-4-ink); --hr-warn-bg: rgb(250 201 14 / .12);
   --hr-heat-0: #4A4A4A; --hr-heat-1: #4B3A6E; --hr-heat-2: #5F4594; --hr-heat-3: #7A55C0; --hr-heat-4: #9868E2; --hr-heat-5: #B57CFF;
 }
 
@@ -1508,7 +1514,7 @@ dialog.hr-drawer[data-size="screen"] .hr-drawer-body { padding: 0 28px 28px; }
    20. Графитовая шапка-баннер
    <header class="hr-hero" data-banner>. Внутри контролы выглядят как на тёмной поверхности в любой теме.
    ========================================================= */
-:root { --hr-banner-bg: #333333; --hr-banner-bar: #8515F7; --hr-banner-mark-1: #B57CFF; --hr-banner-mark-2: #B8F47E; }
+:root { --hr-banner-bg: #333333; --hr-banner-bar: #8515F7; --hr-banner-mark-1: #B57CFF; --hr-banner-mark-2: #B3FF88; }
 :root {
   --hr-cascade-intensity: 1;
   --hr-cascade-diamond-opacity: .94;
@@ -1519,9 +1525,9 @@ dialog.hr-drawer[data-size="screen"] .hr-drawer-body { padding: 0 28px 28px; }
   --hr-text: #FFFFFF; --hr-text-2: #E6E6E6; --hr-text-3: #A8A8A8; --hr-surface: #3C3C3C; --hr-surface-2: #454545; --hr-surface-3: #4A4A4A;
   --hr-line: rgb(255 255 255 / .1); --hr-line-strong: rgb(255 255 255 / .2); --hr-hover: rgb(255 255 255 / .06);
   --hr-seg-track: #2A2A2A; --hr-seg-thumb: #5E5E5E; --hr-seg-ink: #FFFFFF; --hr-pill-fill: 70%;
-  --hr-color-1-ink: #C9A2FF; --hr-color-2-ink: #B8F47E; --hr-color-3-ink: #FFB7EB; --hr-color-4-ink: #FFE27B; --hr-color-5-ink: #8DB9FF; --hr-color-6-ink: #FF975E; --hr-color-7-ink: #B796F0; --hr-color-6-deep: #F0683C;
+  --hr-color-1-ink: #C9A2FF; --hr-color-2-ink: #B3FF88; --hr-color-3-ink: #ED80D1; --hr-color-4-ink: #FAC90E; --hr-color-5-ink: #8DB9FF; --hr-color-6-ink: #FF975E; --hr-color-7-ink: #C1A4FF; --hr-color-6-deep: #F0683C;   /* баннер светлее холста (#3C3C3C): глубокий оранжевый здесь светлее, чтобы читался */
   --hr-accent: #B57CFF; --hr-accent-ink: #B57CFF; --hr-accent-soft: rgb(181 124 255 / .16); --hr-on-accent: #222222;
-  --hr-glass-strong: rgb(51 51 51 / .94); --hr-glass-edge: rgb(255 255 255 / .08); --hr-warn-ink: #FFE27B; --hr-warn-bg: rgb(255 226 123 / .12);
+  --hr-glass-strong: rgb(51 51 51 / .94); --hr-glass-edge: rgb(255 255 255 / .08); --hr-warn-ink: #FAC90E; --hr-warn-bg: rgb(250 201 14 / .12);
   color: var(--hr-text); }
 .hr-hero[data-banner] .hr-eyebrow { color: var(--hr-banner-mark-2); }
 .hr-hero[data-banner] h1 { color: var(--hr-text); }
