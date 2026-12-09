@@ -11,9 +11,13 @@
   /* Заголовки — фирменный Unbounded из гайдбука (в нём есть и кириллица, и латиница). Текст и цифры остаются на Onest */
   --hr-font-display: "Unbounded", "Onest", "Avenir Next", "Helvetica Neue", Arial, sans-serif;
 
-  /* Шкала текста */
-  --hr-text-11: 11px; --hr-text-12: 12px; --hr-text-13: 13px; --hr-text-14: 14px;
-  --hr-text-16: 16px; --hr-text-20: 20px; --hr-text-28: 28px; --hr-text-40: 40px;
+  /* Множитель текста данных. Панели, карточки, таблицы и графики читают с расстояния, поэтому текст в них крупнее шага
+     шкалы в --hr-scale раз. В блоках управления множитель равен 1 (правило «Управление не растёт» в начале раздела 2).
+     Меняется только здесь, в :root. Отступы подписей на графиках считает hr-charts.js по этому же множителю. */
+  --hr-scale: 1.15;
+  /* Шкала текста: имя шага — его размер в управлении; в данных шаг умножен на --hr-scale (--hr-text-12 даёт 13,8 px) */
+  --hr-text-11: calc(11px * var(--hr-scale)); --hr-text-12: calc(12px * var(--hr-scale)); --hr-text-13: calc(13px * var(--hr-scale)); --hr-text-14: calc(14px * var(--hr-scale));
+  --hr-text-16: calc(16px * var(--hr-scale)); --hr-text-20: calc(20px * var(--hr-scale)); --hr-text-28: calc(28px * var(--hr-scale)); --hr-text-40: calc(40px * var(--hr-scale));
   /* Радиусы: мелкие элементы (бейдж, ячейка), вложенный блок, карточка, панель, пилюля. Других значений в системе нет */
   --hr-radius-xs: 6px; --hr-radius-s: 8px; --hr-radius-m: 14px; --hr-radius-l: 20px; --hr-radius-pill: 999px;
   /* Высота всех контролов — одна */
@@ -23,10 +27,12 @@
   --hr-sidebar-width: 244px;
   /* Отступы */
   --hr-space-1: 4px; --hr-space-2: 8px; --hr-space-3: 12px; --hr-space-4: 16px; --hr-space-5: 24px; --hr-space-6: 32px;
-  /* Размеры графиков: высота поля по умолчанию, малая и крупная; поля вокруг области рисования читает hr-charts.js */
-  --hr-chart-h: 260px; --hr-chart-h-s: 180px; --hr-chart-h-l: 340px;
-  --hr-chart-pad-l: 44px; --hr-chart-pad-r: 16px; --hr-chart-pad-t: 14px; --hr-chart-pad-b: 28px;
-  --hr-chart-mark-radius: 4px; --hr-chart-line-w: 2.25px;
+  /* Размеры графиков: высота поля по умолчанию, малая и крупная; поля вокруг области рисования читает hr-charts.js.
+     Поле невысокое, а подписи и линии крупные: блок компактный, данные читаются. Левое и нижнее поля вмещают подписи осей
+     при --hr-scale 1,15 (числом, а не формулой: hr-charts.js читает значение как число); правое — метку «неполный». */
+  --hr-chart-h: 200px; --hr-chart-h-s: 150px; --hr-chart-h-l: 280px;
+  --hr-chart-pad-l: 51px; --hr-chart-pad-r: 23px; --hr-chart-pad-t: 14px; --hr-chart-pad-b: 32px;
+  --hr-chart-mark-radius: 5px; --hr-chart-line-w: 3.25px;
 
   /* Нейтрали из гайдбука: светло-серый холст, белые панели, молочные вложенные блоки, графитовый текст.
      Серые нейтральные, без тёплого и холодного подтона: молочные подложки гайдбука на экране выглядят грязно. */
@@ -35,8 +41,8 @@
   --hr-surface-2: #F5F5F5;
   --hr-surface-3: #EBEBEB;
   --hr-text: #333333;
-  --hr-text-2: #6B6B6B;
-  --hr-text-3: #8F8F8F;
+  --hr-text-2: #666666;
+  --hr-text-3: var(--hr-text-2);   /* приглушённый текст в светлой теме совпадает со вторичным: светлее не держит 4,5:1 */
   --hr-line: rgb(51 51 51 / .14);
   --hr-line-strong: rgb(51 51 51 / .26);
   --hr-grid: rgb(51 51 51 / .09);
@@ -52,94 +58,92 @@
   --hr-glass-edge: rgb(51 51 51 / .07);
   --hr-glass-shine: 0 0 0 0 transparent;   /* блик по кромке отключён: стекло плоское */
   --hr-glass-blur: blur(16px) saturate(1.6);   /* размытие до 20px: тяжёлое размытие тормозит в Safari */
-  --hr-glow-a: rgb(133 21 247 / .14);
-  --hr-glow-b: rgb(146 243 80 / .12);
 
-  /* Акцент интерфейса: фиолетовый бренда — единственный акцент контролов */
-  --hr-accent: #8515F7;
-  --hr-accent-ink: #6D1FC8;
-  --hr-accent-soft: rgb(133 21 247 / .08);
-  --hr-on-accent: #FFFFFF;
-  --hr-brand-green: #92F350;
-  --hr-on-fill: #FFFFFF;
   /* Выбранный сегмент — один для периода, вкладок и фильтров */
   --hr-seg-track: #EBEBEB;
   --hr-seg-thumb: #FFFFFF;
   --hr-seg-ink: var(--hr-text);
-  --hr-tab-active: var(--hr-accent);
   --hr-pill-hi: .6; --hr-pill-fill: 55%; --hr-tab-fill: 12%; --hr-tab-edge: 28%; --hr-tab-shine: .7; --hr-pill-edge: 1;
 
-  /* ---- Палитра: цвета по порядку добавления ----
-     1 — основной (бренд, фиолетовый), 2 — второй (бренд, зелёный), 3…7 — дополнительные.
-     Графики и легенды берут цвета серий по этому порядку. Смысла у слотов нет: смысл задаёт карта метрик ниже. */
-  --hr-color-1: #8515F7; --hr-color-1-on: #FFFFFF; /* основной: фиолетовый бренда */
-  --hr-color-2: #5FB800; --hr-color-2-on: #333333; /* второй: зелёный бренда #92F350, для белого фона глубже — линия читается и не сливается с жёлтым */
-  --hr-color-3: #FF91E3; --hr-color-3-on: #333333; /* розовый */
-  --hr-color-4: #FFCF2D; --hr-color-4-on: #333333; /* жёлтый (гайдбук #FFCD1C) */
-  --hr-color-5: #2B77FF; --hr-color-5-on: #FFFFFF; /* синий (гайдбук #2170FA) */
-  --hr-color-6: #D54600; --hr-color-6-on: #FFFFFF; /* оранжевый (гайдбук #FF5703), глубже — отличается от зелёного и жёлтого при нарушениях цветового зрения */
-  --hr-color-7: #410D78; --hr-color-7-on: #FFFFFF; /* тёмно-фиолетовый гайдбука (#420F7A) */
-  --hr-color-other: #A3A3AE; --hr-color-other-on: #333333;   /* «Прочее / Другое / Не указано»: всегда серый и последним */
-  --hr-color-muted: #7E7E8A;   /* вторая нейтральная серия: остатки, сравнение, прошлый год */
-  /* Палитра подобрана по правилам категориальных палитр (подбор 2026-12, см. «Цвета серий» в reference/principles.md):
-     оттенки гайдбука; заливки не затемняются ради контраста, кроме зелёного и оранжевого; важные пары
-     (первые четыре серии, найм и увольнения, жёлтый и оранжевый, фиолетовый и тёмно-фиолетовый) различаются
-     в цвете (ΔE00 ≥ 20) и при протанопии, дейтеранопии и тританопии (ΔE00 ≥ 10).
-     Для экрана тонкие элементы и текст темнее заливки:
-     линия = заливка + доля основного текста (--hr-line-mix), текст цвета метрики — --hr-ink-mix.
-     Так на белом получаются оттенки «для светлого фона» из гайдбука, а в тёмной теме берутся его варианты «для графита». */
-  --hr-line-mix: 74%;          /* доля цвета в линиях и тонких элементах */
-  --hr-ink-mix: 50%;           /* доля цвета в тексте цвета метрики */
-  /* Цвет текста для каждого цвета палитры. Подобран вручную: чистый насыщенный оттенок, читаемый на белом.
-     Затемнять цвет подмешиванием серого нельзя — выходит грязный (горчичный, коричневый, болотный).
-     Для жёлтого это янтарный: он чище тёмно-жёлтого и не похож на оранжевый «хуже». Годится для чисел и заголовков, не для мелких подписей. */
-  --hr-color-1-ink: #6D1FC8; --hr-color-2-ink: #108133; --hr-color-3-ink: #C4329F; --hr-color-4-ink: #E08A00;
-  --hr-color-5-ink: #1B5FE0; --hr-color-6-ink: #D03000; --hr-color-7-ink: #5B22A7;
-  --hr-color-6-deep: #BE1D04;   /* глубокий оттенок оранжевого для второй метрики того же смысла; не смесь с серым */
+  /* ---- Нейтрали для текста поверх цветной заливки ----
+     Из них подбирается --hr-color-N-on: сначала текст темы, затем графит и белый; чистый чёрный — только где они не дают 4,5:1. */
+  --hr-white: #FFFFFF; --hr-graphite: #222222; --hr-black: #000000;
 
-  /* ---- Карта метрик (библиотека метрик): какая метрика какого цвета ----
-     Правится здесь одной строкой. Привязка необязательна: график без метрики рисуется основным цветом.
-     Чтобы подключить метрику, добавь строку тут, строку с -ink ниже и строку [data-hr-metric] в разделе 1б. */
-  --hr-metric-general: var(--hr-color-1);      /* общий итог, численность */
-  --hr-metric-hire: var(--hr-color-2);         /* приток, найм */
-  --hr-metric-dismissal: var(--hr-color-6);    /* отток, увольнения */
-  --hr-metric-turnover: var(--hr-metric-dismissal);
-  --hr-metric-voluntary: var(--hr-color-6);    /* отток по инициативе сотрудника */
-  --hr-metric-company: var(--hr-color-6-deep);  /* по инициативе компании: тот же оттенок, глубже */
-  --hr-metric-net: var(--hr-color-7);          /* чистый прирост: тёмно-фиолетовый */
-  --hr-metric-transfer: var(--hr-color-5);     /* перемещения */
-  --hr-metric-maternity: var(--hr-color-3);
-  --hr-metric-tenure: var(--hr-color-1);
-  --hr-metric-probation: var(--hr-color-1);
-  --hr-metric-warning: var(--hr-color-4);
+  /* ---- Палитра графиков: цвета по порядку добавления ----
+     1 — основной (бренд, фиолетовый), 2 — второй (бренд, зелёный), 3…7 — дополнительные. Смысла у слотов нет: его задаёт карта метрик.
+     У каждого цвета четыре токена:
+       --hr-color-N       заливка: столбцы, доли, плитки, точки, полосы;
+       --hr-color-N-line  линия и тонкие элементы: линии графиков, спарклайны, линия в легенде;
+       --hr-color-N-ink   текст цвета серии на нейтральной поверхности;
+       --hr-color-N-on    текст прямо поверх заливки (это не -ink).
+     Значения утверждены вручную 09.12.2026 после визуального сравнения и сверяются автотестом (scripts/check_palette.cjs):
+     HEX не меняются без согласования, линии и текст не получаются подмешиванием серого или чёрного, совпадающие значения — ссылкой var(). */
+  --hr-color-1: #8515F7; --hr-color-1-line: var(--hr-color-1); --hr-color-1-ink: var(--hr-text); --hr-color-1-on: var(--hr-white);   /* фиолетовый */
+  --hr-color-2: #92F350; --hr-color-2-line: #45A700; --hr-color-2-ink: var(--hr-text); --hr-color-2-on: var(--hr-text);               /* зелёный */
+  --hr-color-3: #FF91E3; --hr-color-3-line: #F14CC5; --hr-color-3-ink: var(--hr-text); --hr-color-3-on: var(--hr-text);               /* розовый */
+  --hr-color-4: #FFD029; --hr-color-4-line: #FFB800; --hr-color-4-ink: var(--hr-text); --hr-color-4-on: var(--hr-text);               /* жёлтый */
+  --hr-color-5: #4781FF; --hr-color-5-line: #2170FA; --hr-color-5-ink: var(--hr-text); --hr-color-5-on: var(--hr-black);              /* синий */
+  --hr-color-6: #D54600; --hr-color-6-line: #FF5703; --hr-color-6-ink: var(--hr-text); --hr-color-6-on: var(--hr-black);              /* оранжевый */
+  --hr-color-7: #410D78; --hr-color-7-line: var(--hr-color-7); --hr-color-7-ink: var(--hr-text); --hr-color-7-on: var(--hr-white);   /* тёмно-фиолетовый */
+  --hr-color-other: #A3A3AE; --hr-color-other-line: #86868E; --hr-color-other-ink: var(--hr-text); --hr-color-other-on: var(--hr-text);   /* «Прочее / Другое / Не указано»: всегда серый и последним */
+  --hr-color-muted: #7E7E8A; --hr-color-muted-line: #6B6B73; --hr-color-muted-ink: #64646F; --hr-color-muted-on: var(--hr-black);         /* нейтральная серия сравнения: прошлый год, план, остатки */
+  --hr-color-6-deep: #BE1D04; --hr-color-6-deep-line: #9A2310; --hr-color-6-deep-ink: var(--hr-color-6-deep); --hr-color-6-deep-on: var(--hr-white);   /* вторая метрика увольнений: подобран вручную, не смесь */
 
-  /* цвет текста каждой метрики: тот же номер палитры с -ink */
-  --hr-metric-general-ink: var(--hr-color-1-ink); --hr-metric-hire-ink: var(--hr-color-2-ink); --hr-metric-dismissal-ink: var(--hr-color-6-ink); --hr-metric-turnover-ink: var(--hr-metric-dismissal-ink); --hr-metric-voluntary-ink: var(--hr-color-6-ink); --hr-metric-company-ink: var(--hr-color-6-ink); --hr-metric-net-ink: var(--hr-color-7-ink); --hr-metric-transfer-ink: var(--hr-color-5-ink); --hr-metric-maternity-ink: var(--hr-color-3-ink); --hr-metric-tenure-ink: var(--hr-color-1-ink); --hr-metric-probation-ink: var(--hr-color-1-ink); --hr-metric-warning-ink: var(--hr-color-4-ink);
+  /* ---- Акцент интерфейса: серия палитры, а не отдельный HEX ----
+     В светлой теме — серия 1 (фиолетовый), в тёмной — серия 2 (зелёный). Кнопки, активные вкладки, выбранные фильтры, чекбоксы,
+     переключатели, ссылки, фокус. --hr-color-accent-* — та же серия для графика с одной серией без явного цвета или метрики. */
+  --hr-color-accent: var(--hr-color-1); --hr-color-accent-line: var(--hr-color-1-line); --hr-color-accent-ink: var(--hr-color-1-ink); --hr-color-accent-on: var(--hr-color-1-on);
+  --hr-accent: var(--hr-color-accent); --hr-accent-ink: var(--hr-color-accent-line); --hr-on-accent: var(--hr-white);
+  --hr-accent-soft: color-mix(in srgb, var(--hr-accent) 8%, transparent);
+  --hr-on-fill: var(--hr-white);   /* текст на заливке цвета не из палитры */
 
-  /* Знак значения (столбцы выше и ниже нуля, отклонения, мостик без своих цветов) */
-  --hr-sign-pos: var(--hr-color-2); --hr-sign-pos-ink: var(--hr-color-2-ink);
-  --hr-sign-neg: var(--hr-color-6); --hr-sign-neg-ink: var(--hr-color-6-ink);
-
-  /* Совместимость со старыми именами */
-  --hr-cat-1: var(--hr-color-1); --hr-cat-2: var(--hr-color-2); --hr-cat-3: var(--hr-color-3); --hr-cat-4: var(--hr-color-4); --hr-cat-5: var(--hr-color-5); --hr-cat-6: var(--hr-color-6); --hr-cat-7: var(--hr-color-7);
-  --hr-cat-other: var(--hr-color-other); --hr-neutral-series: var(--hr-color-other); --hr-neutral-series-2: var(--hr-color-muted);
-
-  /* Оценка «лучше / хуже» и статусы */
-  --hr-good-ink: var(--hr-color-2-ink); --hr-good-bg: rgb(146 243 80 / .22);
-  --hr-bad-ink: var(--hr-color-6-ink); --hr-bad-bg: rgb(213 70 0 / .11);
-  --hr-warn-ink: var(--hr-color-4-ink); --hr-warn-bg: rgb(255 207 45 / .55);
+  /* ---- Смысловые цвета (Vivid): оценка и статус, а не принадлежность к серии ----
+     good — улучшение, bad — ухудшение, warn — внимание, info — информация, neutral — нейтральное состояние.
+     Рост числа не всегда «лучше» (рост текучести — bad); серия увольнений остаётся оранжевой, а оценка «хуже» — красная.
+     --hr-X — маркер, полоса, точка; --hr-X-bg — подложка; --hr-X-on — текст на чистой заливке;
+     --hr-X-ink — текст на поверхности: если яркий цвет не даёт 4,5:1 на панели и во вложенном блоке, текст нейтральный, а цвет несут маркер
+     и подложка. На подложке -bg и на заливке текст всегда нейтральный — как у бейджей. */
+  --hr-good: #16A34A; --hr-good-ink: var(--hr-text); --hr-good-on: var(--hr-graphite); --hr-good-bg: color-mix(in srgb, var(--hr-good) 14%, transparent);
+  --hr-bad: #EF4444; --hr-bad-ink: var(--hr-text); --hr-bad-on: var(--hr-black); --hr-bad-bg: color-mix(in srgb, var(--hr-bad) 12%, transparent);
+  --hr-warn: var(--hr-color-4-line); --hr-warn-ink: var(--hr-text); --hr-warn-on: var(--hr-text); --hr-warn-bg: color-mix(in srgb, var(--hr-warn) 26%, transparent);
+  --hr-info: #2563EB; --hr-info-ink: var(--hr-info); --hr-info-on: var(--hr-white); --hr-info-bg: color-mix(in srgb, var(--hr-info) 10%, transparent);
+  --hr-neutral: var(--hr-color-muted-ink); --hr-neutral-ink: var(--hr-neutral); --hr-neutral-on: var(--hr-white); --hr-neutral-bg: color-mix(in srgb, var(--hr-neutral) 12%, transparent);
 
   /* Тепловая шкала: одна фиолетовая семья */
-  --hr-heat-0: #EBEBEB; --hr-heat-1: #E7D5FE; --hr-heat-2: #D0AEFC; --hr-heat-3: #B682FA; --hr-heat-4: #9C4CF8; --hr-heat-5: #8515F7;
+  --hr-heat-0: #EBEBEB; --hr-heat-1: #E7D5FE; --hr-heat-2: #D0AEFC; --hr-heat-3: #B682FA; --hr-heat-4: #9C4CF8; --hr-heat-5: var(--hr-color-1);
+  /* текст в ячейке каждой ступени: нейтраль с контрастом не ниже 4,5:1 */
+  --hr-heat-0-on: var(--hr-text); --hr-heat-1-on: var(--hr-text); --hr-heat-2-on: var(--hr-text); --hr-heat-3-on: var(--hr-text); --hr-heat-4-on: var(--hr-black); --hr-heat-5-on: var(--hr-white);
+}
 
-  --hr-focus: 0 0 0 2px var(--hr-surface), 0 0 0 4px var(--hr-accent);
+/* Тёмная тема и баннер (тёмная поверхность в любой теме): один набор цветов.
+   Баннер берёт эти же токены, своих акцентов и оттенков у него нет. */
+:root[data-theme="dark"], .hr-hero[data-banner] {
+  --hr-text: #FFFFFF; --hr-text-2: #E6E6E6; --hr-text-3: #B7B7B7;
+  --hr-color-1: #9755FF; --hr-color-1-line: var(--hr-color-1); --hr-color-1-ink: var(--hr-text); --hr-color-1-on: var(--hr-black);
+  --hr-color-2: #92F350; --hr-color-2-line: var(--hr-color-2); --hr-color-2-ink: var(--hr-color-2); --hr-color-2-on: var(--hr-graphite);
+  --hr-color-3: #FF91E3; --hr-color-3-line: #FF5DD7; --hr-color-3-ink: var(--hr-text); --hr-color-3-on: var(--hr-graphite);
+  --hr-color-4: #FFCD1C; --hr-color-4-line: var(--hr-color-4); --hr-color-4-ink: var(--hr-color-4); --hr-color-4-on: var(--hr-graphite);
+  --hr-color-5: #2170FA; --hr-color-5-line: #55B2FF; --hr-color-5-ink: var(--hr-text); --hr-color-5-on: var(--hr-black);
+  --hr-color-6: #FF5703; --hr-color-6-line: #FF7343; --hr-color-6-ink: var(--hr-text); --hr-color-6-on: var(--hr-graphite);
+  --hr-color-7: #D7B5FF; --hr-color-7-line: var(--hr-color-7); --hr-color-7-ink: var(--hr-color-7); --hr-color-7-on: var(--hr-graphite);   /* светло-фиолетовый: тёмный оттенок на графите не виден */
+  --hr-color-other: #7C7C86; --hr-color-other-line: var(--hr-color-other); --hr-color-other-ink: var(--hr-text); --hr-color-other-on: var(--hr-black);
+  --hr-color-muted: #A0A0AA; --hr-color-muted-line: var(--hr-color-muted); --hr-color-muted-ink: var(--hr-text); --hr-color-muted-on: var(--hr-graphite);
+  --hr-color-6-deep: #D65021; --hr-color-6-deep-line: var(--hr-color-6-deep); --hr-color-6-deep-ink: var(--hr-text); --hr-color-6-deep-on: var(--hr-black);
+  --hr-color-accent: var(--hr-color-2); --hr-color-accent-line: var(--hr-color-2-line); --hr-color-accent-ink: var(--hr-color-2-ink); --hr-color-accent-on: var(--hr-color-2-on);
+  --hr-accent: var(--hr-color-accent); --hr-accent-ink: var(--hr-color-accent-line); --hr-on-accent: var(--hr-graphite);
+  --hr-accent-soft: color-mix(in srgb, var(--hr-accent) 14%, transparent);
+  --hr-on-fill: var(--hr-graphite);
+  --hr-good: var(--hr-color-2); --hr-good-ink: var(--hr-good); --hr-good-on: var(--hr-graphite); --hr-good-bg: color-mix(in srgb, var(--hr-good) 14%, transparent);
+  --hr-bad: #FF786D; --hr-bad-ink: var(--hr-text); --hr-bad-on: var(--hr-graphite); --hr-bad-bg: color-mix(in srgb, var(--hr-bad) 14%, transparent);
+  --hr-warn: var(--hr-color-4); --hr-warn-ink: var(--hr-warn); --hr-warn-on: var(--hr-graphite); --hr-warn-bg: color-mix(in srgb, var(--hr-warn) 14%, transparent);
+  --hr-info: #82B5FF; --hr-info-ink: var(--hr-info); --hr-info-on: var(--hr-graphite); --hr-info-bg: color-mix(in srgb, var(--hr-info) 14%, transparent);
+  --hr-neutral: #B3B3BD; --hr-neutral-ink: var(--hr-neutral); --hr-neutral-on: var(--hr-graphite); --hr-neutral-bg: color-mix(in srgb, var(--hr-neutral) 14%, transparent);
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
   /* Графит гайдбука: холст #222222, панели #333333, вложенные блоки светлее — до #4A4A4A */
   --hr-canvas: #222222; --hr-surface: #333333; --hr-surface-2: #3C3C3C; --hr-surface-3: #4A4A4A;
-  --hr-text: #FFFFFF; --hr-text-2: #E6E6E6; --hr-text-3: #A8A8A8;
   --hr-line: rgb(255 255 255 / .08); --hr-line-strong: rgb(255 255 255 / .17); --hr-grid: rgb(255 255 255 / .06);
   --hr-hover: rgb(255 255 255 / .05); --hr-scrim: rgb(0 0 0 / .55);
   --hr-shadow: 0 1px 2px rgb(0 0 0 / .3), 0 12px 30px -16px rgb(0 0 0 / .7);
@@ -147,38 +151,73 @@
   --hr-shadow-pop: 0 20px 44px -16px rgb(0 0 0 / .7);
   --hr-glass: rgb(51 51 51 / .62); --hr-glass-strong: rgb(51 51 51 / .82); --hr-glass-line: rgb(255 255 255 / .09); --hr-glass-edge: rgb(255 255 255 / .06); --hr-glass-shine: 0 0 0 0 transparent;
   --hr-scrim-blur: blur(4px);
-  --hr-glow-a: rgb(133 21 247 / .30); --hr-glow-b: rgb(146 243 80 / .08);
-  --hr-accent: #B57CFF; --hr-accent-ink: #C9A2FF; --hr-accent-soft: rgb(181 124 255 / .15); --hr-on-accent: #222222; --hr-on-fill: #222222;
   --hr-seg-track: #2A2A2A; --hr-seg-thumb: #555555; --hr-pill-hi: .10; --hr-pill-fill: 60%; --hr-tab-fill: 20%; --hr-tab-edge: 42%; --hr-tab-shine: .10; --hr-pill-edge: .16;
-  /* Насыщенные цвета гайдбука, поднятые до читаемости на графите (линия ≥ 3:1 на #333333).
-     Тёмно-фиолетовый здесь — светлая лаванда: тёмный оттенок на тёмном фоне не виден и сливается с основным. */
-  --hr-color-1: #9755FF; --hr-color-2: #B3FF88; --hr-color-3: #ED80D1; --hr-color-4: #FAC90E; --hr-color-5: #2675FF; --hr-color-6: #FF7343; --hr-color-7: #C1A4FF;
-  --hr-color-1-ink: #C9A2FF; --hr-color-2-ink: #B3FF88; --hr-color-3-ink: #ED80D1; --hr-color-4-ink: #FAC90E; --hr-color-5-ink: #8DB9FF; --hr-color-6-ink: #FF975E; --hr-color-7-ink: #C1A4FF; --hr-color-6-deep: #D65021;
-  --hr-color-1-on: #FFFFFF; --hr-color-2-on: #222222; --hr-color-3-on: #222222; --hr-color-4-on: #222222; --hr-color-5-on: #FFFFFF; --hr-color-6-on: #222222; --hr-color-7-on: #222222; --hr-color-other-on: #222222;
-  --hr-color-other: #7C7C86; --hr-color-muted: #A0A0AA; --hr-line-mix: 100%; --hr-ink-mix: 70%;
-  --hr-good-ink: var(--hr-color-2-ink); --hr-good-bg: rgb(179 255 136 / .13);
-  --hr-bad-ink: var(--hr-color-6-ink); --hr-bad-bg: rgb(255 115 67 / .14);
-  --hr-warn-ink: var(--hr-color-4-ink); --hr-warn-bg: rgb(250 201 14 / .12);
   --hr-heat-0: #4A4A4A; --hr-heat-1: #4B3A6E; --hr-heat-2: #5F4594; --hr-heat-3: #7A55C0; --hr-heat-4: #9868E2; --hr-heat-5: #B57CFF;
+  --hr-heat-0-on: var(--hr-text); --hr-heat-1-on: var(--hr-text); --hr-heat-2-on: var(--hr-text); --hr-heat-3-on: var(--hr-text); --hr-heat-4-on: var(--hr-black); --hr-heat-5-on: var(--hr-graphite);
 }
 
-/* 1б. Подключение метрик к атрибуту data-hr-metric (по одной строке на метрику) и серий к data-series */
-[data-hr-metric], [data-series] { --metric-ink: var(--hr-text); }   /* запасное значение; у известных метрик и серий цвет текста задан ниже */
-[data-hr-metric="general"] { --metric-color: var(--hr-metric-general); --metric-ink: var(--hr-metric-general-ink); }
-[data-hr-metric="hire"] { --metric-color: var(--hr-metric-hire); --metric-ink: var(--hr-metric-hire-ink); }
-[data-hr-metric="dismissal"] { --metric-color: var(--hr-metric-dismissal); --metric-ink: var(--hr-metric-dismissal-ink); }
-[data-hr-metric="turnover"] { --metric-color: var(--hr-metric-turnover); --metric-ink: var(--hr-metric-turnover-ink); }
-[data-hr-metric="voluntary"] { --metric-color: var(--hr-metric-voluntary); --metric-ink: var(--hr-metric-voluntary-ink); }
-[data-hr-metric="company"] { --metric-color: var(--hr-metric-company); --metric-ink: var(--hr-metric-company-ink); }
-[data-hr-metric="net"] { --metric-color: var(--hr-metric-net); --metric-ink: var(--hr-metric-net-ink); }
-[data-hr-metric="transfer"] { --metric-color: var(--hr-metric-transfer); --metric-ink: var(--hr-metric-transfer-ink); }
-[data-hr-metric="maternity"] { --metric-color: var(--hr-metric-maternity); --metric-ink: var(--hr-metric-maternity-ink); }
-[data-hr-metric="tenure"] { --metric-color: var(--hr-metric-tenure); --metric-ink: var(--hr-metric-tenure-ink); }
-[data-hr-metric="probation"] { --metric-color: var(--hr-metric-probation); --metric-ink: var(--hr-metric-probation-ink); }
-[data-hr-metric="warning"] { --metric-color: var(--hr-metric-warning); --metric-ink: var(--hr-metric-warning-ink); }
-[data-series="1"] { --metric-color: var(--hr-color-1); --metric-ink: var(--hr-color-1-ink); } [data-series="2"] { --metric-color: var(--hr-color-2); --metric-ink: var(--hr-color-2-ink); } [data-series="3"] { --metric-color: var(--hr-color-3); --metric-ink: var(--hr-color-3-ink); }
-[data-series="4"] { --metric-color: var(--hr-color-4); --metric-ink: var(--hr-color-4-ink); } [data-series="5"] { --metric-color: var(--hr-color-5); --metric-ink: var(--hr-color-5-ink); } [data-series="6"] { --metric-color: var(--hr-color-6); --metric-ink: var(--hr-color-6-ink); }
-[data-series="7"] { --metric-color: var(--hr-color-7); --metric-ink: var(--hr-color-7-ink); } [data-series="other"] { --metric-color: var(--hr-color-other); --metric-ink: var(--hr-text-2); }
+/* Токены, которые ссылаются на палитру. Объявлены и на баннере, чтобы там они брали его (тёмные) цвета. */
+:root, .hr-hero[data-banner] {
+  /* ---- Карта метрик (библиотека метрик): какая метрика какого цвета ----
+     Правится здесь одной строкой. Привязка необязательна: график без метрики рисуется акцентом темы.
+     Чтобы подключить метрику, добавь строку тут и строку [data-hr-metric] в разделе 1б. */
+  --hr-metric-general: var(--hr-color-1); --hr-metric-general-line: var(--hr-color-1-line); --hr-metric-general-ink: var(--hr-color-1-ink); --hr-metric-general-on: var(--hr-color-1-on);   /* общий итог, численность */
+  --hr-metric-hire: var(--hr-color-2); --hr-metric-hire-line: var(--hr-color-2-line); --hr-metric-hire-ink: var(--hr-color-2-ink); --hr-metric-hire-on: var(--hr-color-2-on);   /* приток, найм */
+  --hr-metric-dismissal: var(--hr-color-6); --hr-metric-dismissal-line: var(--hr-color-6-line); --hr-metric-dismissal-ink: var(--hr-color-6-ink); --hr-metric-dismissal-on: var(--hr-color-6-on);   /* отток, увольнения */
+  --hr-metric-turnover: var(--hr-metric-dismissal); --hr-metric-turnover-line: var(--hr-metric-dismissal-line); --hr-metric-turnover-ink: var(--hr-metric-dismissal-ink); --hr-metric-turnover-on: var(--hr-metric-dismissal-on);
+  --hr-metric-voluntary: var(--hr-color-6); --hr-metric-voluntary-line: var(--hr-color-6-line); --hr-metric-voluntary-ink: var(--hr-color-6-ink); --hr-metric-voluntary-on: var(--hr-color-6-on);   /* отток по инициативе сотрудника */
+  --hr-metric-company: var(--hr-color-6-deep); --hr-metric-company-line: var(--hr-color-6-deep-line); --hr-metric-company-ink: var(--hr-color-6-deep-ink); --hr-metric-company-on: var(--hr-color-6-deep-on);   /* по инициативе компании */
+  --hr-metric-net: var(--hr-color-7); --hr-metric-net-line: var(--hr-color-7-line); --hr-metric-net-ink: var(--hr-color-7-ink); --hr-metric-net-on: var(--hr-color-7-on);   /* чистый прирост */
+  --hr-metric-transfer: var(--hr-color-5); --hr-metric-transfer-line: var(--hr-color-5-line); --hr-metric-transfer-ink: var(--hr-color-5-ink); --hr-metric-transfer-on: var(--hr-color-5-on);   /* перемещения */
+  --hr-metric-maternity: var(--hr-color-3); --hr-metric-maternity-line: var(--hr-color-3-line); --hr-metric-maternity-ink: var(--hr-color-3-ink); --hr-metric-maternity-on: var(--hr-color-3-on);
+  --hr-metric-tenure: var(--hr-color-1); --hr-metric-tenure-line: var(--hr-color-1-line); --hr-metric-tenure-ink: var(--hr-color-1-ink); --hr-metric-tenure-on: var(--hr-color-1-on);
+  --hr-metric-probation: var(--hr-color-1); --hr-metric-probation-line: var(--hr-color-1-line); --hr-metric-probation-ink: var(--hr-color-1-ink); --hr-metric-probation-on: var(--hr-color-1-on);
+  --hr-metric-warning: var(--hr-color-4); --hr-metric-warning-line: var(--hr-color-4-line); --hr-metric-warning-ink: var(--hr-color-4-ink); --hr-metric-warning-on: var(--hr-color-4-on);
+
+  /* Знак значения (столбцы выше и ниже нуля, мостик без своих цветов): это знак числа, а не оценка — оценка в --hr-good / --hr-bad */
+  --hr-sign-pos: var(--hr-color-2); --hr-sign-pos-line: var(--hr-color-2-line); --hr-sign-pos-ink: var(--hr-color-2-ink); --hr-sign-pos-on: var(--hr-color-2-on);
+  --hr-sign-neg: var(--hr-color-6); --hr-sign-neg-line: var(--hr-color-6-line); --hr-sign-neg-ink: var(--hr-color-6-ink); --hr-sign-neg-on: var(--hr-color-6-on);
+
+  /* Совместимость со старыми именами */
+  --hr-cat-1: var(--hr-color-1); --hr-cat-2: var(--hr-color-2); --hr-cat-3: var(--hr-color-3); --hr-cat-4: var(--hr-color-4); --hr-cat-5: var(--hr-color-5); --hr-cat-6: var(--hr-color-6); --hr-cat-7: var(--hr-color-7);
+  --hr-cat-other: var(--hr-color-other); --hr-neutral-series: var(--hr-color-other); --hr-neutral-series-2: var(--hr-color-muted); --hr-brand-green: var(--hr-color-2);
+
+  --hr-tab-active: var(--hr-accent);
+  --hr-focus: 0 0 0 2px var(--hr-surface), 0 0 0 4px var(--hr-accent);
+}
+
+/* 1б. Подключение метрик к атрибуту data-hr-metric (по одной строке на метрику) и серий к data-series:
+   --metric-color — заливка, --metric-line — линия, --metric-ink — текст, --metric-on — текст на заливке */
+[data-hr-metric], [data-series] { --metric-ink: var(--hr-text); }   /* запасное значение; у известных метрик и серий цвета заданы ниже */
+[data-hr-metric="general"] { --metric-color: var(--hr-metric-general); --metric-line: var(--hr-metric-general-line); --metric-ink: var(--hr-metric-general-ink); --metric-on: var(--hr-metric-general-on); }
+[data-hr-metric="hire"] { --metric-color: var(--hr-metric-hire); --metric-line: var(--hr-metric-hire-line); --metric-ink: var(--hr-metric-hire-ink); --metric-on: var(--hr-metric-hire-on); }
+[data-hr-metric="dismissal"] { --metric-color: var(--hr-metric-dismissal); --metric-line: var(--hr-metric-dismissal-line); --metric-ink: var(--hr-metric-dismissal-ink); --metric-on: var(--hr-metric-dismissal-on); }
+[data-hr-metric="turnover"] { --metric-color: var(--hr-metric-turnover); --metric-line: var(--hr-metric-turnover-line); --metric-ink: var(--hr-metric-turnover-ink); --metric-on: var(--hr-metric-turnover-on); }
+[data-hr-metric="voluntary"] { --metric-color: var(--hr-metric-voluntary); --metric-line: var(--hr-metric-voluntary-line); --metric-ink: var(--hr-metric-voluntary-ink); --metric-on: var(--hr-metric-voluntary-on); }
+[data-hr-metric="company"] { --metric-color: var(--hr-metric-company); --metric-line: var(--hr-metric-company-line); --metric-ink: var(--hr-metric-company-ink); --metric-on: var(--hr-metric-company-on); }
+[data-hr-metric="net"] { --metric-color: var(--hr-metric-net); --metric-line: var(--hr-metric-net-line); --metric-ink: var(--hr-metric-net-ink); --metric-on: var(--hr-metric-net-on); }
+[data-hr-metric="transfer"] { --metric-color: var(--hr-metric-transfer); --metric-line: var(--hr-metric-transfer-line); --metric-ink: var(--hr-metric-transfer-ink); --metric-on: var(--hr-metric-transfer-on); }
+[data-hr-metric="maternity"] { --metric-color: var(--hr-metric-maternity); --metric-line: var(--hr-metric-maternity-line); --metric-ink: var(--hr-metric-maternity-ink); --metric-on: var(--hr-metric-maternity-on); }
+[data-hr-metric="tenure"] { --metric-color: var(--hr-metric-tenure); --metric-line: var(--hr-metric-tenure-line); --metric-ink: var(--hr-metric-tenure-ink); --metric-on: var(--hr-metric-tenure-on); }
+[data-hr-metric="probation"] { --metric-color: var(--hr-metric-probation); --metric-line: var(--hr-metric-probation-line); --metric-ink: var(--hr-metric-probation-ink); --metric-on: var(--hr-metric-probation-on); }
+[data-hr-metric="warning"] { --metric-color: var(--hr-metric-warning); --metric-line: var(--hr-metric-warning-line); --metric-ink: var(--hr-metric-warning-ink); --metric-on: var(--hr-metric-warning-on); }
+[data-series="1"] { --metric-color: var(--hr-color-1); --metric-line: var(--hr-color-1-line); --metric-ink: var(--hr-color-1-ink); --metric-on: var(--hr-color-1-on); }
+[data-series="2"] { --metric-color: var(--hr-color-2); --metric-line: var(--hr-color-2-line); --metric-ink: var(--hr-color-2-ink); --metric-on: var(--hr-color-2-on); }
+[data-series="3"] { --metric-color: var(--hr-color-3); --metric-line: var(--hr-color-3-line); --metric-ink: var(--hr-color-3-ink); --metric-on: var(--hr-color-3-on); }
+[data-series="4"] { --metric-color: var(--hr-color-4); --metric-line: var(--hr-color-4-line); --metric-ink: var(--hr-color-4-ink); --metric-on: var(--hr-color-4-on); }
+[data-series="5"] { --metric-color: var(--hr-color-5); --metric-line: var(--hr-color-5-line); --metric-ink: var(--hr-color-5-ink); --metric-on: var(--hr-color-5-on); }
+[data-series="6"] { --metric-color: var(--hr-color-6); --metric-line: var(--hr-color-6-line); --metric-ink: var(--hr-color-6-ink); --metric-on: var(--hr-color-6-on); }
+[data-series="7"] { --metric-color: var(--hr-color-7); --metric-line: var(--hr-color-7-line); --metric-ink: var(--hr-color-7-ink); --metric-on: var(--hr-color-7-on); }
+[data-series="other"] { --metric-color: var(--hr-color-other); --metric-line: var(--hr-color-other-line); --metric-ink: var(--hr-color-other-ink); --metric-on: var(--hr-color-other-on); }
+
+/* Управление не растёт. В шапке, закреплённой полосе, сайдбаре, инструментах панели и таблицы, выпадающих списках,
+   переключателях, полях, чекбоксах, дереве, кнопках и в диалоге множитель текста равен 1, шкала возвращена к шагам. Вес правила нулевой. */
+:where(.hr-bar, .hr-hero, .hr-sidebar, .hr-panel-tools, .hr-table-tools, .hr-dropdown, .hr-tabs, .hr-row[role="group"], .hr-search, .hr-period-bar, .hr-chips, .hr-button, .hr-icon-button, .hr-select, .hr-input, .hr-switch, label.hr-row, .hr-range-box, .hr-tree, .hr-chip, .hr-reset, .hr-pager, dialog.hr-dialog) {
+  --hr-scale: 1;
+  --hr-text-11: 11px; --hr-text-12: 12px; --hr-text-13: 13px; --hr-text-14: 14px;
+  --hr-text-16: 16px; --hr-text-20: 20px; --hr-text-28: 28px; --hr-text-40: 40px;
+  font-size: var(--hr-text-14);
+}
 
 /* =========================================================
    2. Основа
@@ -221,9 +260,9 @@ body.hr-dashboard {
 .hr-sidebar { position: sticky; top: 12px; max-height: calc(100dvh - 24px); overflow: auto; padding: 18px 16px; border-radius: var(--hr-radius-m); background: var(--hr-surface); border: 1px solid var(--hr-line); box-shadow: var(--hr-shadow); scrollbar-width: thin; }
 .hr-sidebar > .hr-section-title { font-size: var(--hr-text-16); margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
 
-.hr-panel { position: relative; padding: 20px 22px 22px; border-radius: var(--hr-radius-m); background: var(--hr-surface); border: 1px solid var(--hr-line); box-shadow: var(--hr-shadow); min-width: 0; }
-.hr-panel-head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 16px; margin-bottom: 16px; }
-.hr-panel-head > div:first-child { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.hr-panel { position: relative; padding: 14px 18px 16px; border-radius: var(--hr-radius-m); background: var(--hr-surface); border: 1px solid var(--hr-line); box-shadow: var(--hr-shadow); min-width: 0; }
+.hr-panel-head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 16px; margin-bottom: 8px; }
+.hr-panel-head > div:first-child { flex: 1 1 min(100%, 340px); display: flex; flex-direction: column; gap: 4px; min-width: 0; }   /* описание занимает строку до инструментов, бейдж не уходит под него */
 .hr-panel-tools { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 /* Строка заголовка: название блока и ссылка «Как считать» рядом, на одной линии. Ссылка относится к заголовку, а не к фильтрам:
    среди контролов другой высоты она сбивала ряд и на узкой ширине отваливалась на отдельную строку */
@@ -231,11 +270,18 @@ body.hr-dashboard {
 .hr-title-row > .hr-section-title { min-width: 0; }
 .hr-title-row > .hr-help-link { flex: none; margin: 0; }
 .hr-section-title { font-weight: 600; font-size: var(--hr-text-20); letter-spacing: -0.01em; line-height: 1.25; }
-.hr-panel-head .hr-muted { font-size: var(--hr-text-13); max-width: 72ch; }
+.hr-panel-head .hr-muted { font-size: 13px; max-width: 72ch; }   /* описание блока — служебный текст: не растёт вместе с данными */
 .hr-sub { padding: 16px; border-radius: var(--hr-radius-s); background: var(--hr-surface-2); min-width: 0; }
 .hr-sub-title { font-size: var(--hr-text-14); font-weight: 600; margin-bottom: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .hr-sub-title .hr-meta { font-weight: 500; }
 .hr-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+/* Ряд блоков, ширина по виду графика: сетка из шести долей. Блок без data-span занимает всю ширину, data-span="2" — треть
+   (ряд во времени, простые столбцы), "3" — половину (списки с подписями, столбцы со значениями), "4" — две трети.
+   В ряду уже 1180 px трети и две трети становятся половинами, уже 760 px всё идёт в один столбец. */
+.hr-blocks { container-type: inline-size; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
+.hr-blocks > * { grid-column: 1 / -1; }
+@container (min-width: 760px) { .hr-blocks > [data-span] { grid-column: span 3; } }
+@container (min-width: 1180px) { .hr-blocks > [data-span="2"] { grid-column: span 2; } .hr-blocks > [data-span="4"] { grid-column: span 4; } }
 
 /* =========================================================
    4. Кнопки — три вида, одна высота
@@ -259,23 +305,23 @@ body.hr-dashboard {
 .hr-help-link::before { content: "?"; display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid currentColor; font-size: 10px; font-weight: 700; }
 /* Бейдж всегда в одну строку: высота у него фиксированная, поэтому перенос текста вываливал бы подпись за плашку.
    Узкая колонка не сжимает бейдж: она не может стать уже самой длинной подписи, таблица прокручивается вбок. */
-.hr-badge { display: inline-flex; align-items: center; flex: none; white-space: nowrap; height: 20px; padding: 0 7px; border-radius: var(--hr-radius-xs); font-size: var(--hr-text-11); font-weight: 600; background: var(--hr-surface-3); color: var(--hr-text); }
+.hr-badge { display: inline-flex; align-items: center; flex: none; white-space: nowrap; height: calc(20px * var(--hr-scale)); padding: 0 7px; border-radius: var(--hr-radius-xs); font-size: var(--hr-text-11); font-weight: 600; background: var(--hr-surface-3); color: var(--hr-text); }
 /* Бейджи с тоном устроены одинаково: заливка цветом тона, текст цвета обычного текста.
    Цветного текста нет: жёлтым на белом писать нельзя, а разный текст у разных тонов выглядит несистемно. */
 /* Длинная подпись в узком месте: data-clip обрезает её многоточием (полный текст — в title); высота строки равна высоте бейджа, текст по центру. */
-.hr-badge[data-clip] { display: block; flex: 0 1 auto; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; line-height: 20px; }
+.hr-badge[data-clip] { display: block; flex: 0 1 auto; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; line-height: calc(20px * var(--hr-scale)); }
 .hr-badge[data-tone="good"], .hr-badge[data-tone="bad"], .hr-badge[data-tone="warn"], .hr-badge[data-tone="accent"], .hr-badge[data-tone="info"] { color: var(--hr-text); background: color-mix(in srgb, var(--tone) var(--hr-badge-mix, 40%), transparent); }
-.hr-badge[data-tone="good"] { --tone: var(--hr-color-2); }
-.hr-badge[data-tone="bad"] { --tone: var(--hr-color-6); --hr-badge-mix: 34%; }
-.hr-badge[data-tone="warn"] { --tone: var(--hr-color-4); --hr-badge-mix: 55%; }
-.hr-badge[data-tone="accent"] { --tone: var(--hr-color-1); --hr-badge-mix: 24%; }
-.hr-badge[data-tone="info"] { --tone: var(--hr-color-5); --hr-badge-mix: 34%; }
+.hr-badge[data-tone="good"] { --tone: var(--hr-good); --hr-badge-mix: 30%; }
+.hr-badge[data-tone="bad"] { --tone: var(--hr-bad); --hr-badge-mix: 26%; }
+.hr-badge[data-tone="warn"] { --tone: var(--hr-warn); --hr-badge-mix: 45%; }
+.hr-badge[data-tone="accent"] { --tone: var(--hr-accent); --hr-badge-mix: 22%; }
+.hr-badge[data-tone="info"] { --tone: var(--hr-info); --hr-badge-mix: 24%; }
 /* На тёмной поверхности полупрозрачная заливка тона смешивалась с серым фоном в хаки и коричневый.
    Поэтому в тёмной теме и на баннере бейдж с тоном залит чистым цветом палитры, текст на нём тёмный (как у любой цветной заливки). */
-:root[data-theme="dark"] .hr-badge:is([data-tone="good"], [data-tone="bad"], [data-tone="warn"], [data-tone="accent"]),
-.hr-hero[data-banner] .hr-badge:is([data-tone="good"], [data-tone="bad"], [data-tone="warn"], [data-tone="accent"]) { background: var(--tone); color: var(--tone-on); }
-.hr-badge[data-tone="good"] { --tone-on: var(--hr-color-2-on); } .hr-badge[data-tone="bad"] { --tone-on: var(--hr-color-6-on); }
-.hr-badge[data-tone="warn"] { --tone-on: var(--hr-color-4-on); } .hr-badge[data-tone="accent"] { --tone-on: var(--hr-color-1-on); } .hr-badge[data-tone="info"] { --tone-on: var(--hr-color-5-on); }
+:root[data-theme="dark"] .hr-badge:is([data-tone="good"], [data-tone="bad"], [data-tone="warn"], [data-tone="accent"], [data-tone="info"]),
+.hr-hero[data-banner] .hr-badge:is([data-tone="good"], [data-tone="bad"], [data-tone="warn"], [data-tone="accent"], [data-tone="info"]) { background: var(--tone); color: var(--tone-on); }
+.hr-badge[data-tone="good"] { --tone-on: var(--hr-good-on); } .hr-badge[data-tone="bad"] { --tone-on: var(--hr-bad-on); }
+.hr-badge[data-tone="warn"] { --tone-on: var(--hr-warn-on); } .hr-badge[data-tone="accent"] { --tone-on: var(--hr-on-accent); } .hr-badge[data-tone="info"] { --tone-on: var(--hr-info-on); }
 .hr-demo-flag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: var(--hr-radius-xs); border: 1px dashed var(--hr-line-strong); color: var(--hr-text-3); font-size: var(--hr-text-11); font-weight: 600; }
 
 /* =========================================================
@@ -340,7 +386,7 @@ body.hr-dashboard {
 .hr-bar .hr-period-step { width: calc(var(--hr-bar-h) - 8px); }
 /* подпись среза — отдельная строка полосы под вкладками и фильтрами, с левого края; остаётся и в прилипшей полосе */
 .hr-bar-scope { min-width: 0; display: flex; justify-content: flex-start; }
-.hr-bar .hr-scope { display: block; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 24px; cursor: default; }
+.hr-bar .hr-scope { display: block; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: calc(24px * var(--hr-scale)); cursor: default; }
 @media (min-width: 981px) { .hr-layout:has(.hr-bar) .hr-sidebar { top: 8px; max-height: calc(100dvh - 16px); } }
 /* на телефоне раскладка та же: вкладки прокручиваются рядом с периодом, фильтры — одна строка с «Показать все».
    Подпись перед периодом и второстепенное не показываются; подпись среза обрезается многоточием в своей строке */
@@ -429,9 +475,9 @@ button.hr-flow-tag:active { transform: translateY(-50%) scale(.97); }   /* по�
 .hr-flow-circle:focus-visible circle { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--c) 55%, transparent)); }
 @media (hover: hover) and (pointer: fine) { .hr-flow-circle:hover circle { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--c) 55%, transparent)); } }
 .hr-flow-circle[role="button"]:active circle { transform: scale(.97); }   /* круг отвечает на нажатие, как кнопка */
-.hr-flow-circle-value { fill: var(--hr-text); font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.hr-flow-circle-name { fill: var(--hr-text-2); font-size: 12px; font-weight: 600; }
-.hr-flow-center-name { fill: var(--hr-text); font-size: 13px; font-weight: 650; }
+.hr-flow-circle-value { fill: var(--hr-text); font-size: calc(18px * var(--hr-scale)); font-weight: 700; font-variant-numeric: tabular-nums; }
+.hr-flow-circle-name { fill: var(--hr-text-2); font-size: calc(12px * var(--hr-scale)); font-weight: 600; }
+.hr-flow-center-name { fill: var(--hr-text); font-size: calc(13px * var(--hr-scale)); font-weight: 650; }
 .hr-flow-tag { position: absolute; transform: translateY(-50%); cursor: default; display: grid; gap: 1px; padding: 0; background: none; border: 0; color: var(--hr-text); line-height: 1.25; min-width: 0; }
 .hr-flow-tag b { font-size: var(--hr-text-13); font-weight: 600; overflow-wrap: anywhere; }
 .hr-flow-tag small { font-size: var(--hr-text-12); color: var(--hr-text-3); font-weight: 500; }
@@ -497,7 +543,7 @@ button.hr-dropdown-option[aria-pressed="true"]::after { content: ""; margin-left
 .hr-sidebar > .hr-reset { width: 100%; margin-top: 12px; }
 
 /* Плашка оргсреза */
-.hr-scope { white-space: nowrap; max-width: 100%; display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: var(--hr-radius-pill); background: var(--hr-accent-soft); color: var(--hr-accent-ink); font-size: var(--hr-text-12); font-weight: 600; }
+.hr-scope { white-space: nowrap; max-width: 100%; display: inline-flex; align-items: center; gap: 6px; height: calc(24px * var(--hr-scale)); padding: 0 10px; border-radius: var(--hr-radius-pill); background: var(--hr-accent-soft); color: var(--hr-text); font-size: var(--hr-text-12); font-weight: 600; }   /* подпись среза — статус: нейтральный текст на подложке акцента, как у бейджей */
 
 /* =========================================================
    8. KPI
@@ -513,23 +559,23 @@ button.hr-dropdown-option[aria-pressed="true"]::after { content: ""; margin-left
 /* своей высоты у карточки нет: все карточки одной сетки равны самой высокой из них, а если все короткие — все короткие */
 .hr-kpi { position: relative; display: flex; flex-direction: column; padding: 14px 16px 12px; text-align: left; border-radius: var(--hr-radius-m); background: var(--hr-surface); border: 1px solid var(--hr-line); box-shadow: var(--hr-shadow); overflow: hidden; color: var(--hr-text);
   transition: transform 160ms var(--hr-ease-out), box-shadow 260ms var(--hr-ease-out), border-color 200ms ease; }
-.hr-kpi:not([data-hr-metric]):not([data-series]) { --metric-color: var(--hr-color-1); }
+.hr-kpi:not([data-hr-metric]):not([data-series]) { --metric-color: var(--hr-color-accent); --metric-line: var(--hr-color-accent-line); --metric-ink: var(--hr-color-accent-ink); --metric-on: var(--hr-color-accent-on); }
 .hr-kpi[data-hr-detail] { cursor: pointer; }
 .hr-kpi[data-hr-detail]:active { transform: scale(.985); }
 .hr-kpi[data-size="hero"] { grid-column: span 2; grid-row: span 2; padding: 18px 20px 16px; }
 .hr-kpi[data-size="wide"] { grid-column: span 2; }
 .hr-kpi-label { display: flex; align-items: center; gap: 8px; color: var(--hr-text-2); font-size: var(--hr-text-13); font-weight: 600; }
-.hr-kpi-label::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--metric-color, var(--hr-color-1)); flex: none; }
+.hr-kpi-label::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--metric-color, var(--hr-color-accent)); flex: none; }
 .hr-kpi-label .hr-help-link { margin: -4px 0 -4px auto; font-size: 0; padding: 4px; color: var(--hr-text-3); }
 .hr-kpi-label .hr-help-link::before { width: 18px; height: 18px; font-size: 11px; }
 .hr-kpi-value { font-weight: 600; font-size: var(--hr-text-28); letter-spacing: -0.02em; line-height: 1.12; margin-top: 6px; font-variant-numeric: tabular-nums; }
-.hr-kpi[data-size="hero"] .hr-kpi-value { font-size: 52px; letter-spacing: -0.04em; line-height: 1; margin-top: 12px; }
+.hr-kpi[data-size="hero"] .hr-kpi-value { font-size: 58px; letter-spacing: -0.04em; line-height: 1; margin-top: 12px; }
 .hr-kpi-sub { color: var(--hr-text-3); font-size: var(--hr-text-12); margin-top: 2px; }
 /* изменения к прошлому периоду и году — в одну строку, на узкой карточке переносятся */
 .hr-kpi-deltas { display: flex; flex-wrap: wrap; gap: 3px 14px; margin-top: 6px; font-size: var(--hr-text-12); color: var(--hr-text-2); font-weight: 500; }
 .hr-kpi-deltas > span { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
 .hr-kpi-deltas em { font-style: normal; color: var(--hr-text-3); font-weight: 400; }
-.hr-kpi-deltas .hr-badge { height: 17px; margin-left: 2px; font-size: 10.5px; }
+.hr-kpi-deltas .hr-badge { height: calc(17px * var(--hr-scale)); margin-left: 2px; font-size: calc(10.5px * var(--hr-scale)); }
 .hr-kpi-rows { margin-top: 10px; display: grid; border-top: 1px solid var(--hr-line); }
 .hr-kpi-row + .hr-kpi-row { border-top: 1px solid var(--hr-line); }
 .hr-kpi-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; border-radius: var(--hr-radius-s); font-size: var(--hr-text-13); color: var(--hr-text-2); }
@@ -537,14 +583,16 @@ button.hr-dropdown-option[aria-pressed="true"]::after { content: ""; margin-left
 /* Строки разбивки вне карточки (столбец рядом с графиком, сверка): пояснение мелким текстом под названием, итог под линией */
 button.hr-kpi-row { width: 100%; text-align: left; gap: 12px; }
 button.hr-kpi-row:disabled { cursor: default; color: var(--hr-text-3); }
-.hr-kpi-row b { flex: none; }
+.hr-kpi-row { flex-wrap: wrap; column-gap: 12px; }
+.hr-kpi-row b { flex: none; margin-left: auto; }
+.hr-kpi-row > span:first-child { flex: 1 1 0; overflow-wrap: break-word; }   /* название переносится по словам; если самое длинное слово не помещается рядом с числом, число уходит на строку ниже, слово не рвётся */
 .hr-kpi-row small { display: block; color: var(--hr-text-3); font-size: var(--hr-text-12); font-weight: 400; }
 .hr-kpi-row[data-total] { border-top-color: var(--hr-line-strong); color: var(--hr-text); font-weight: 600; }
 .hr-kpi-row[data-total] + .hr-kpi-row { margin-top: 10px; }
 .hr-sub > .hr-kpi-rows { margin-top: 4px; border-top: 0; }
 .hr-kpi .hr-kpi-row { padding-top: 4px; padding-bottom: 4px; }   /* в карточке строки плотнее, чем в списке рядом с графиком */
 .hr-spark { position: relative; margin-top: auto; height: 40px; width: 100%; }
-.hr-kpi[data-size="hero"] .hr-spark { height: 150px; margin-top: 16px; }
+.hr-kpi[data-size="hero"] .hr-spark { height: 150px; margin-top: 28px; }   /* подписи точек не задевают строку изменений */
 /* Тренд рядом с числом. В обычной и широкой карточке спарклайн стоит справа от числа, а не отдельной полосой внизу:
    сетка KPI с разбивкой и трендом помещается на экран. Только у карточки из числа и спарклайна прямыми детьми. */
 .hr-kpi:not([data-size="hero"]):not([data-size="compact"]):has(> .hr-kpi-value):has(> .hr-spark) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(56px, 44%); column-gap: 12px; align-content: start; }
@@ -552,51 +600,53 @@ button.hr-kpi-row:disabled { cursor: default; color: var(--hr-text-3); }
 .hr-kpi:not([data-size="hero"]):not([data-size="compact"]):has(> .hr-kpi-value):has(> .hr-spark) > .hr-kpi-value { grid-column: 1; grid-row: 2; align-self: end; justify-self: start; }
 .hr-kpi:not([data-size="hero"]):not([data-size="compact"]):has(> .hr-kpi-value):has(> .hr-spark) > .hr-spark { grid-column: 2; grid-row: 2; align-self: end; height: 34px; margin-top: 8px; }
 .hr-spark svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.hr-spark .area { fill: var(--metric-color, var(--hr-color-1)); opacity: .2; transition: opacity 260ms ease; }
-.hr-spark .line { fill: none; stroke: color-mix(in srgb, var(--metric-color, var(--hr-color-1)) var(--hr-line-mix), var(--hr-text)); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.hr-spark-dot { position: absolute; right: -4px; width: 9px; height: 9px; margin-top: -4.5px; border-radius: 50%; background: var(--hr-surface); border: 2px solid var(--metric-color, var(--hr-color-1)); }
+.hr-spark .area { fill: var(--metric-color, var(--hr-color-accent)); opacity: .2; transition: opacity 260ms ease; }
+.hr-spark .line { fill: none; stroke: var(--metric-line, var(--hr-color-accent-line)); stroke-width: 2.75; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.hr-spark-dot { position: absolute; right: -4px; width: 9px; height: 9px; margin-top: -4.5px; border-radius: 50%; background: var(--hr-surface); border: 2px solid var(--metric-line, var(--hr-color-accent-line)); }
 .hr-spark-val { position: absolute; transform: translate(-50%, calc(-100% - 7px)); color: var(--hr-text-2); font-size: var(--hr-text-12); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
 .hr-spark-val[data-edge="start"] { transform: translate(0, calc(-100% - 7px)); }
 .hr-spark-val[data-edge="end"] { transform: translate(-100%, calc(-100% - 9px)); }
 .hr-spark[data-tip] { cursor: crosshair; }
 .hr-spark-mark { position: absolute; pointer-events: none; z-index: 1; }
-.hr-spark-mark[data-kind="dot"] { width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; background: var(--hr-surface); border: 2.5px solid var(--metric-color, var(--hr-color-1)); box-shadow: 0 0 0 4px color-mix(in srgb, var(--metric-color, var(--hr-color-1)) 22%, transparent); }
-.hr-spark-mark[data-kind="col"] { top: 0 !important; bottom: 0; transform: translateX(-50%); border-radius: 4px; background: color-mix(in srgb, var(--metric-color, var(--hr-color-1)) 16%, transparent); }
-.hr-spark-axis { display: flex; justify-content: space-between; margin-top: 6px; color: var(--hr-text-3); font-size: var(--hr-text-12); }
+.hr-spark-mark[data-kind="dot"] { width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; background: var(--hr-surface); border: 2.5px solid var(--metric-line, var(--hr-color-accent-line)); box-shadow: 0 0 0 4px color-mix(in srgb, var(--metric-color, var(--hr-color-1)) 22%, transparent); }
+.hr-spark-mark[data-kind="col"] { top: 0 !important; bottom: 0; transform: translateX(-50%); border-radius: 4px; background: color-mix(in srgb, var(--metric-color, var(--hr-color-accent)) 16%, transparent); }
+.hr-spark-axis { display: flex; justify-content: space-between; margin-top: 6px; color: var(--hr-text-3); font-size: var(--hr-text-11); }   /* подписей под графиком карточки много: шаг меньше, чтобы стояли в одну строку */
 
 /* =========================================================
    9. Графики, легенда, подсказка
    ========================================================= */
 .hr-chart { position: relative; width: 100%; }
 .hr-chart svg { display: block; width: 100%; overflow: visible; }
-.hr-chart .axis text, .hr-chart .lbl { fill: var(--hr-text-3); font-size: 11px; font-family: var(--hr-font-family); }
-.hr-chart .lbl-strong { fill: var(--hr-text); font-size: 12px; font-weight: 600; }
+.hr-chart .axis text, .hr-chart .lbl { fill: var(--hr-text-3); font-size: calc(11px * var(--hr-scale)); font-family: var(--hr-font-family); }
+/* значения над столбцами читаются наравне с осью: крупнее, полужирные, вторым цветом текста */
+.hr-chart .lbl { fill: var(--hr-text-2); font-size: calc(12px * var(--hr-scale)); font-weight: 600; font-variant-numeric: tabular-nums; }
+.hr-chart .lbl-strong { fill: var(--hr-text); font-size: calc(12px * var(--hr-scale)); font-weight: 600; }
 .hr-chart .gridline { stroke: var(--hr-grid); stroke-width: 1; shape-rendering: crispEdges; }
 .hr-chart .zero { stroke: var(--hr-line-strong); stroke-width: 1; shape-rendering: crispEdges; }
-.hr-chart .series-line { stroke: color-mix(in srgb, var(--c) var(--hr-line-mix), var(--hr-text)); fill: none; stroke-width: 2.25; stroke-linejoin: round; stroke-linecap: round; transition: opacity 120ms ease; }
-.hr-chart .series-line.dashed { stroke-dasharray: 5 5; }
+.hr-chart .series-line { stroke: var(--cl, var(--c)); fill: none; stroke-width: var(--hr-chart-line-w); stroke-linejoin: round; stroke-linecap: round; transition: opacity 120ms ease; }
+.hr-chart .series-line.dashed { stroke-dasharray: 7 6; }
 .hr-chart .series-area, .hr-chart .mark { transition: opacity 120ms ease; }
 .hr-chart.is-hover :is(.mark, .series-line, .series-area):not(.on) { opacity: .28; }
-.hr-chart .series-line.on { stroke-width: 2.75; filter: drop-shadow(0 0 3px var(--glow, transparent)); }
+.hr-chart .series-line.on { stroke-width: calc(var(--hr-chart-line-w) + .5px); filter: drop-shadow(0 0 3px var(--glow, transparent)); }
 .hr-chart .mark.on { filter: drop-shadow(0 0 3px var(--glow, transparent)); }
 .hr-chart .crosshair { stroke: var(--hr-text-3); stroke-width: 1; stroke-dasharray: 2 3; opacity: 0; transition: opacity 160ms ease; pointer-events: none; }
 .hr-chart .hoverband { fill: var(--hr-hover); opacity: 0; transition: opacity 160ms ease; pointer-events: none; }
 .hr-chart.is-hover :is(.crosshair, .hoverband) { opacity: 1; }
 .hr-chart .pt { stroke: var(--hr-surface); stroke-width: 2; opacity: 0; transition: opacity 160ms ease; pointer-events: none; }
 .hr-chart .pt.on { opacity: 1; }
-.hr-chart .end-label { font-size: 11.5px; font-weight: 600; fill: var(--ci, var(--hr-text)); }
+.hr-chart .end-label { font-size: calc(11.5px * var(--hr-scale)); font-weight: 600; fill: var(--ci, var(--hr-text)); }
 
 /* Легенда — .hr-series, как в действующей системе */
-.hr-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 12px; }
+.hr-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; }
 .hr-series { display: inline-flex; align-items: center; gap: 7px; padding: 4px 8px; margin: -4px -8px; border-radius: var(--hr-radius-s); font-size: var(--hr-text-13); color: var(--hr-text-2); font-weight: 500; transition: opacity 200ms ease, background-color 160ms ease; }
 .hr-series-v { color: var(--hr-text); font-weight: 600; margin-left: 3px; }
 .hr-series-v:empty { display: none; }
-.hr-series i { width: 10px; height: 10px; border-radius: 3px; background: var(--c, var(--metric-color, var(--hr-color-1))); }
-.hr-series[data-shape="line"] i { width: 14px; height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--c, var(--metric-color, var(--hr-color-1))) var(--hr-line-mix), var(--hr-text)); }
-.hr-series[data-shape="dash"] i { width: 14px; height: 3px; background: repeating-linear-gradient(90deg, var(--c) 0 4px, transparent 4px 7px); }
+.hr-series i { width: 12px; height: 12px; border-radius: 3px; background: var(--c, var(--metric-color, var(--hr-color-accent))); }
+.hr-series[data-shape="line"] i { width: 18px; height: 4px; border-radius: 2px; background: var(--cl, var(--c, var(--metric-line, var(--hr-color-accent-line)))); }
+.hr-series[data-shape="dash"] i { width: 18px; height: 4px; background: repeating-linear-gradient(90deg, var(--cl, var(--c)) 0 5px, transparent 5px 9px); }
 button.hr-series[aria-pressed="false"] { opacity: .4; }
 /* Подпись выбранной точки: один кегль (13), подписи — 500 вторым цветом текста, значения — 600 основным */
-.hr-readout { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; min-height: 22px; margin-top: 10px; font-size: var(--hr-text-13); font-weight: 500; color: var(--hr-text-2); }
+.hr-readout { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; min-height: 22px; margin-top: 6px; font-size: var(--hr-text-13); font-weight: 500; color: var(--hr-text-2); }
 .hr-readout > b { color: var(--hr-text); font-weight: 600; }
 .hr-readout > span:not(.hr-readout-item) { color: var(--hr-text-3); font-weight: 500; }
 .hr-readout-item { display: inline-flex; align-items: center; gap: 7px; }
@@ -625,7 +675,7 @@ button.hr-series[aria-pressed="false"] { opacity: .4; }
    У строк «на начало» и «на конец» только сумма. */
 .hr-waterfall { display: grid; gap: 4px; }
 .hr-waterfall-group { font-size: var(--hr-text-11); font-weight: 600; color: var(--hr-text-3); margin: 8px 0 0; }
-.hr-waterfall .hr-bar-row { grid-template-columns: 150px minmax(0, 1fr) 86px; align-items: center; gap: 12px; }
+.hr-waterfall .hr-bar-row { grid-template-columns: calc(150px * var(--hr-scale)) minmax(0, 1fr) calc(86px * var(--hr-scale)); align-items: center; gap: 12px; }
 .hr-waterfall-name { font-size: var(--hr-text-13); font-weight: 500; }
 .hr-waterfall-track { position: relative; height: 22px; }
 .hr-waterfall-level { position: absolute; left: 0; top: 0; bottom: 0; border-radius: var(--hr-radius-xs); background: var(--hr-surface-3); }
@@ -644,7 +694,7 @@ button.hr-series[aria-pressed="false"] { opacity: .4; }
 .hr-donut-wrap { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 20px; align-items: center; }
 .hr-donut { position: relative; }
 .hr-donut-center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; }
-.hr-donut-center b { font-weight: 600; font-size: 30px; line-height: 1; letter-spacing: -0.02em; }
+.hr-donut-center b { font-weight: 600; font-size: calc(30px * var(--hr-scale)); line-height: 1; letter-spacing: -0.02em; }
 .hr-donut-center span { color: var(--hr-text-3); font-size: var(--hr-text-12); margin-top: 4px; }
 .hr-donut path { cursor: pointer; transform-origin: 100px 100px; transition: opacity 120ms ease, transform 160ms var(--hr-ease-out); }
 .hr-donut path.on { transform: scale(1.04); }
@@ -652,13 +702,13 @@ button.hr-series[aria-pressed="false"] { opacity: .4; }
 .hr-donut-list[data-columns="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .hr-donut-list .hr-bar-row { grid-template-columns: 10px minmax(0, 1fr) auto; align-items: start; gap: 10px; transition: background-color 140ms ease, opacity 200ms ease; }
 .hr-donut-list i { width: 10px; height: 10px; border-radius: 3px; background: var(--c); margin-top: 4px; }
-.hr-donut-list b { font-weight: 600; font-size: var(--hr-text-13); }
+.hr-donut-list b { font-weight: 600; font-size: var(--hr-text-13); overflow-wrap: anywhere; }   /* длинное название переносится, а не наезжает на число */
 .hr-donut-list small { display: block; color: var(--hr-text-3); font-size: var(--hr-text-12); margin-top: 1px; }
 .hr-donut-list .v { font-weight: 700; }
 
 /* Горизонтальные полосы */
 .hr-hbars { display: grid; gap: 2px; }
-.hr-hbars .hr-bar-row { grid-template-columns: minmax(0, 1fr) 44px; gap: 4px 12px; }
+.hr-hbars .hr-bar-row { grid-template-columns: minmax(0, 1fr) calc(44px * var(--hr-scale)); gap: 4px 12px; }
 .hr-hbar-label { font-size: var(--hr-text-13); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hr-hbar-value { grid-row: span 2; align-self: center; text-align: right; font-weight: 700; }
 .hr-hbar-track { height: 6px; border-radius: 3px; background: var(--hr-surface-3); overflow: hidden; }
@@ -676,12 +726,12 @@ button.hr-series[aria-pressed="false"] { opacity: .4; }
 
 /* Полоса 100% */
 .hr-stack100 { display: flex; height: 34px; border-radius: var(--hr-radius-s); overflow: hidden; gap: 2px; }
-.hr-stack100 > * { height: 100%; display: flex; align-items: center; padding: 0 10px; color: var(--on, var(--hr-on-fill)); font-size: var(--hr-text-12); font-weight: 600; white-space: nowrap; overflow: hidden; transition: filter 240ms ease, opacity 200ms ease; }
+.hr-stack100 > * { height: 100%; display: flex; align-items: center; padding: 0 6px; color: var(--on, var(--hr-on-fill)); font-size: var(--hr-text-12); font-weight: 600; white-space: nowrap; overflow: hidden; transition: filter 240ms ease, opacity 200ms ease; }
 .hr-stack100.is-hover > :not(.on) { opacity: .45; }
 
 /* Воронка */
 .hr-funnel { display: grid; gap: 4px; }
-.hr-funnel .hr-bar-row { grid-template-columns: 150px minmax(0, 1fr) 150px; align-items: center; gap: 14px; }
+.hr-funnel .hr-bar-row { grid-template-columns: calc(150px * var(--hr-scale)) minmax(0, 1fr) calc(150px * var(--hr-scale)); align-items: center; gap: 14px; }
 .hr-funnel-name { font-size: var(--hr-text-13); font-weight: 600; }
 .hr-funnel-name small { display: block; color: var(--hr-text-3); font-weight: 500; font-size: var(--hr-text-11); }
 .hr-funnel-track { height: 10px; border-radius: var(--hr-radius-xs); background: var(--hr-surface-3); overflow: hidden; }
@@ -754,7 +804,7 @@ button.hr-series[aria-pressed="false"] { opacity: .4; }
 /* Единый шрифт таблицы: все значения одного начертания (500), подписи под числом — 400, заголовки — 600.
    Цвет: точка метрики в заголовке столбца и кликабельные числа цветом метрики; нули приглушены. */
 .hr-table .hr-cell-sub { font-weight: 400; margin-top: 2px; }
-.hr-th-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--metric-color, var(--hr-color-1)); flex: none; }
+.hr-th-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--metric-color, var(--hr-color-accent)); flex: none; }
 .hr-table [data-metric-surface="neutral"].is-zero, .hr-kpi-table [data-metric-surface="neutral"].is-zero { color: var(--hr-text-3); background: none; pointer-events: none; }   /* ноль — серый текст без плашки: открывать нечего */
 .hr-table tbody tr:last-child > * { border-bottom: 0; }
 .hr-cell-sub { display: block; color: var(--hr-text-3); font-size: var(--hr-text-11); font-weight: 500; }
@@ -800,7 +850,7 @@ button.hr-series[aria-pressed="false"] { opacity: .4; }
 .hr-bullet[data-tone="bad"] b { color: var(--hr-bad-ink); }
 .hr-bullet small { grid-column: 2; font-size: var(--hr-text-11); color: var(--hr-text-3); margin-top: -1px; }
 .hr-bullet-track { position: relative; height: 6px; border-radius: 3px; background: var(--hr-surface-3); }
-.hr-bullet-track i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--metric-color, var(--hr-color-1)); }
+.hr-bullet-track i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--metric-color, var(--hr-color-accent)); }
 .hr-bullet-track s { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--hr-text-2); }
 
 /* Отклонение от медианы: центр — медиана */
@@ -812,17 +862,19 @@ button.hr-series[aria-pressed="false"] { opacity: .4; }
 .hr-diverge { position: relative; height: 14px; }
 .hr-diverge::before { content: ""; position: absolute; left: 50%; top: -6px; bottom: -6px; width: 1px; background: var(--hr-line-strong); }
 .hr-diverge i { position: absolute; top: 2px; bottom: 2px; border-radius: 4px; background: var(--hr-color-other); transition: filter 200ms ease; }
-.hr-diverge[data-tone="bad"] i { background: var(--hr-sign-neg); }
-.hr-diverge[data-tone="good"] i { background: var(--hr-sign-pos); }
+.hr-diverge[data-tone="bad"] i { background: var(--hr-bad); }
+.hr-diverge[data-tone="good"] i { background: var(--hr-good); }
 .hr-delta-chip { white-space: nowrap; display: inline-flex; padding: 2px 7px; border-radius: var(--hr-radius-xs); font-size: var(--hr-text-12); font-weight: 600; background: var(--hr-surface-3); color: var(--hr-text-2); }
-.hr-delta-chip[data-tone="good"] { background: var(--hr-good-bg); color: var(--hr-good-ink); }
-.hr-delta-chip[data-tone="bad"] { background: var(--hr-bad-bg); color: var(--hr-bad-ink); }
+.hr-delta-chip[data-tone="good"] { --tone: var(--hr-good); --tone-on: var(--hr-good-on); background: var(--hr-good-bg); color: var(--hr-text); }
+.hr-delta-chip[data-tone="bad"] { --tone: var(--hr-bad); --tone-on: var(--hr-bad-on); background: var(--hr-bad-bg); color: var(--hr-text); }
+/* как бейдж с тоном: на тёмной поверхности — чистая заливка оценки и её текст */
+:root[data-theme="dark"] .hr-delta-chip[data-tone]:is([data-tone="good"], [data-tone="bad"]), .hr-hero[data-banner] .hr-delta-chip:is([data-tone="good"], [data-tone="bad"]) { background: var(--tone); color: var(--tone-on); }
 
 /* Тренд в строке */
 .hr-spark-cell { text-align: left !important; padding-top: 4px !important; padding-bottom: 4px !important; }
 .hr-spark-row { display: block; overflow: visible; }
-.hr-spark-row path { fill: none; stroke: color-mix(in srgb, var(--metric-color, var(--hr-color-1)) var(--hr-line-mix), var(--hr-text)); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.hr-spark-row circle { fill: var(--metric-color, var(--hr-color-1)); stroke: var(--hr-surface); stroke-width: 2; }
+.hr-spark-row path { fill: none; stroke: var(--metric-line, var(--hr-color-accent-line)); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.hr-spark-row circle { fill: var(--metric-line, var(--hr-color-accent-line)); stroke: var(--hr-surface); stroke-width: 2; }
 
 /* Структура в строке */
 .hr-share-cell { width: 60%; min-width: 220px; }
@@ -969,7 +1021,7 @@ button.hr-kpi-value:active { transform: scale(.98); }
   .hr-panel { padding: 16px 14px 18px; }
   .hr-kpi-grid:has(> .hr-kpi[data-size]) { grid-template-columns: minmax(0, 1fr); }
   .hr-kpi[data-size] { grid-column: auto; grid-row: auto; }
-  .hr-kpi[data-size="hero"] .hr-kpi-value { font-size: 46px; }
+  .hr-kpi[data-size="hero"] .hr-kpi-value { font-size: 50px; }
   .hr-kpi[data-size="hero"] .hr-spark { height: 110px; }
   .hr-donut-wrap { grid-template-columns: minmax(0, 1fr); justify-items: center; }
   .hr-donut-list { justify-self: stretch; }
@@ -999,7 +1051,7 @@ button.hr-kpi-value:active { transform: scale(.98); }
 .hr-heatmap .hr-table :is(td:has(> [aria-current="true"]), thead th[aria-current="true"]) { background: var(--hr-accent-soft); }
 
 /* Неполный период: подпись под осью, штриховка и пунктир на столбцах и линиях */
-.hr-chart .axis .partial-tag { fill: var(--hr-text-2); font-size: 10px; font-weight: 600; }
+.hr-chart .axis .partial-tag { fill: var(--hr-text-2); font-size: calc(10px * var(--hr-scale)); font-weight: 600; }
 .hr-chart .mark.partial { stroke-width: 1.5; stroke-dasharray: 4 3; }
 /* неполный период — не предупреждение, а нейтральная пометка: серый текст и пунктир, без жёлтого */
 .hr-badge[data-tone="partial"] { background: transparent; color: var(--hr-text); border: 1px dashed var(--hr-text-3); }
@@ -1018,7 +1070,7 @@ button.hr-kpi-value:active { transform: scale(.98); }
 .hr-empty[data-compact] { padding: 16px; min-height: 0; }
 
 /* Колонка-подпись и итог в столбцах */
-.hr-chart .lbl-neg { fill: var(--hr-bad-ink); }
+.hr-chart .lbl-neg { fill: var(--hr-sign-neg-ink); }   /* знак числа, не оценка: «−» уже в подписи */
 
 /* Таблицы-списки: подпись значения справа */
 .hr-hbars .hr-bar-row:not(:is(button, a, [tabindex])) { cursor: default; }
@@ -1038,7 +1090,7 @@ button.hr-kpi-value:active { transform: scale(.98); }
 .hr-kv dt { color: var(--hr-text-2); } .hr-kv dd { margin: 0; text-align: right; font-weight: 600; }
 
 /* Каталог кнопок и образцов */
-.hr-catalog { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--hr-space-5) var(--hr-space-4); }
+.hr-catalog { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--hr-space-5) var(--hr-space-4); }
 .hr-catalog > div { display: grid; gap: 10px; align-content: start; justify-items: start; }
 .hr-catalog .hr-stage { min-height: 40px; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; max-width: 100%; }
 .hr-catalog .hr-name { font-size: var(--hr-text-13); font-weight: 600; }
@@ -1120,8 +1172,8 @@ span.hr-chip { padding-right: 11px; } span.hr-chip::after { display: none; }
 .hr-kpi[data-size="compact"] { min-height: 0; flex-direction: row; align-items: center; gap: 12px; padding: 12px 16px; }
 .hr-kpi[data-size="compact"] .hr-kpi-value { margin: 0 0 0 auto; font-size: var(--hr-text-20); }
 .hr-kpi[data-size="compact"] .hr-kpi-deltas { margin: 0; }
-.hr-kpi-grid:has(> .hr-kpi[data-size="compact"]) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
-.hr-kpi-grid > .hr-kpi[data-size="compact"] { grid-column: auto; flex-basis: 260px; }
+.hr-kpi-grid:has(> .hr-kpi[data-size="compact"]) { grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(260px * var(--hr-scale))), 1fr)); }
+.hr-kpi-grid > .hr-kpi[data-size="compact"] { grid-column: auto; flex-basis: calc(260px * var(--hr-scale)); }
 .hr-kpi[data-tone="good"] .hr-kpi-value { color: var(--hr-good-ink); }
 .hr-kpi[data-tone="bad"] .hr-kpi-value { color: var(--hr-bad-ink); }
 .hr-kpi[data-tone="warn"] .hr-kpi-value { color: var(--hr-warn-ink); }
@@ -1142,10 +1194,11 @@ span.hr-chip { padding-right: 11px; } span.hr-chip::after { display: none; }
 /* Кольцо и кольца внутри обычной или широкой KPI-карточки — компактнее, чем в панели; в главной карточке — крупнее */
 .hr-kpi:not([data-size="hero"]) .hr-donut-wrap { grid-template-columns: 132px minmax(0, 1fr); gap: 16px; }
 .hr-kpi:not([data-size="hero"]) .hr-donut svg { width: 132px; height: 132px; }
-.hr-kpi:not([data-size="hero"]) .hr-donut-center b { font-size: 22px; }
+.hr-kpi:not([data-size="hero"]) .hr-donut-center b { font-size: calc(22px * var(--hr-scale)); }
 .hr-kpi[data-size="hero"] .hr-donut-wrap { grid-template-columns: 240px minmax(0, 1fr); gap: 28px; }
 .hr-kpi[data-size="hero"] .hr-donut svg { width: 240px; height: 240px; }
-@media (max-width: 640px) { .hr-kpi[data-size="hero"] .hr-donut-wrap { grid-template-columns: minmax(0, 1fr); gap: 16px; } .hr-kpi[data-size="hero"] .hr-donut svg { width: 200px; height: 200px; } }
+@media (max-width: 640px) { .hr-kpi:not([data-size="hero"]) .hr-donut-wrap { grid-template-columns: minmax(0, 1fr); }   /* на телефоне кольцо над списком: рядом названиям не хватает места */
+  .hr-kpi[data-size="hero"] .hr-donut-wrap { grid-template-columns: minmax(0, 1fr); gap: 16px; } .hr-kpi[data-size="hero"] .hr-donut svg { width: 200px; height: 200px; } }
 /* Числа одной карточки за два охвата (например, за период и за всю историю): строки — показатели, столбцы — охваты */
 .hr-kpi-table { width: 100%; margin-top: 12px; border-collapse: collapse; font-size: var(--hr-text-13); font-variant-numeric: tabular-nums; }
 .hr-kpi-table :is(th, td) { padding: 6px 0; border-top: 1px solid var(--hr-line); text-align: right; font-weight: 600; color: var(--hr-text); white-space: nowrap; }
@@ -1181,7 +1234,7 @@ span.hr-chip { padding-right: 11px; } span.hr-chip::after { display: none; }
 .hr-chart .axis .axis-title { fill: var(--hr-text-2); font-weight: 600; }
 .hr-chart .overlay-pt { stroke: var(--hr-surface); stroke-width: 2; }
 .hr-dumbbell { display: grid; gap: 2px; }
-.hr-dumbbell .hr-bar-row { grid-template-columns: 110px minmax(0, 1fr) 92px; align-items: center; gap: 12px; }
+.hr-dumbbell .hr-bar-row { grid-template-columns: calc(110px * var(--hr-scale)) minmax(0, 1fr) calc(92px * var(--hr-scale)); align-items: center; gap: 12px; }
 .hr-dumbbell-track { position: relative; height: 18px; }
 .hr-dumbbell-track::before { content: ""; position: absolute; left: 0; right: 0; top: 8px; height: 2px; border-radius: 1px; background: var(--hr-surface-3); }
 .hr-dumbbell-track .link { position: absolute; top: 7px; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--c) 45%, transparent); }
@@ -1298,7 +1351,7 @@ dialog.hr-drawer[data-size="screen"] .hr-drawer-body { padding: 0 28px 28px; }
    20. Графитовая шапка-баннер
    <header class="hr-hero" data-banner>. Внутри контролы выглядят как на тёмной поверхности в любой теме.
    ========================================================= */
-:root { --hr-banner-bg: #333333; --hr-banner-bar: #8515F7; --hr-banner-mark-1: #B57CFF; --hr-banner-mark-2: #B3FF88; }
+:root { --hr-banner-bg: #333333; }
 :root {
   --hr-cascade-intensity: 1;
   --hr-cascade-diamond-opacity: .94;
@@ -1306,14 +1359,13 @@ dialog.hr-drawer[data-size="screen"] .hr-drawer-body { padding: 0 28px 28px; }
   --hr-cascade-duration: 240ms;
 }
 .hr-hero[data-banner] { position: relative; padding: 26px 32px 28px; margin-bottom: 4px; border-radius: var(--hr-radius-l); background: var(--hr-banner-bg); border: 1px solid var(--hr-line); color-scheme: dark;
-  --hr-text: #FFFFFF; --hr-text-2: #E6E6E6; --hr-text-3: #A8A8A8; --hr-surface: #3C3C3C; --hr-surface-2: #454545; --hr-surface-3: #4A4A4A;
+  /* Цвета текста, палитры, акцента и оценок на баннере — тёмной темы (общий блок токенов в разделе 1); здесь только поверхности контролов */
+  --hr-surface: #3C3C3C; --hr-surface-2: #454545; --hr-surface-3: #4A4A4A;
   --hr-line: rgb(255 255 255 / .1); --hr-line-strong: rgb(255 255 255 / .2); --hr-hover: rgb(255 255 255 / .06);
-  --hr-seg-track: #2A2A2A; --hr-seg-thumb: #5E5E5E; --hr-seg-ink: #FFFFFF; --hr-pill-fill: 70%;
-  --hr-color-1-ink: #C9A2FF; --hr-color-2-ink: #B3FF88; --hr-color-3-ink: #ED80D1; --hr-color-4-ink: #FAC90E; --hr-color-5-ink: #8DB9FF; --hr-color-6-ink: #FF975E; --hr-color-7-ink: #C1A4FF; --hr-color-6-deep: #F0683C;   /* баннер светлее холста (#3C3C3C): глубокий оранжевый здесь светлее, чтобы читался */
-  --hr-accent: #B57CFF; --hr-accent-ink: #B57CFF; --hr-accent-soft: rgb(181 124 255 / .16); --hr-on-accent: #222222;
-  --hr-glass-strong: rgb(51 51 51 / .94); --hr-glass-edge: rgb(255 255 255 / .08); --hr-warn-ink: #FAC90E; --hr-warn-bg: rgb(250 201 14 / .12);
+  --hr-seg-track: #2A2A2A; --hr-seg-thumb: #5E5E5E; --hr-seg-ink: var(--hr-text); --hr-pill-fill: 70%;
+  --hr-glass-strong: rgb(51 51 51 / .94); --hr-glass-edge: rgb(255 255 255 / .08);
   color: var(--hr-text); }
-.hr-hero[data-banner] .hr-eyebrow { color: var(--hr-banner-mark-2); }
+.hr-hero[data-banner] .hr-eyebrow { color: var(--hr-accent-ink); }
 .hr-hero[data-banner] h1 { color: var(--hr-text); }
 /* Фирменный каскад: значки PPG (ромб и трилистник) справа, растворяются влево. Рисуется сам у любой шапки с data-banner;
    в разметку ничего добавлять не нужно. data-banner="plain" — без узора. Картинки значков вшиты в файл. */
@@ -1379,8 +1431,9 @@ dialog.hr-drawer[data-size="screen"] .hr-drawer-body { padding: 0 28px 28px; }
    ========================================================= */
 .hr-hero h1, .hr-section-title, dialog.hr-dialog h2, .hr-detail-head h3 { font-family: var(--hr-font-display); font-weight: 700; letter-spacing: 0; }
 .hr-hero h1 { font-size: clamp(22px, 2.6vw, 32px); line-height: 1.15; }
-.hr-section-title { font-size: 17px; line-height: 1.3; }
-.hr-drawer-head .hr-section-title, dialog.hr-dialog h2 { font-size: 19px; letter-spacing: 0; }
+.hr-section-title { font-size: 20px; line-height: 1.3; }
+.hr-drawer-head .hr-section-title { font-size: 22px; letter-spacing: 0; }
+dialog.hr-dialog h2 { font-size: 19px; letter-spacing: 0; }
 .hr-sidebar > .hr-section-title { font-size: var(--hr-text-14); }
 .hr-detail-head h3 { font-size: var(--hr-text-14); }
 
@@ -1499,8 +1552,8 @@ dialog.hr-drawer { background: var(--hr-surface); -webkit-backdrop-filter: none;
 .hr-pyramid[data-compare] .hr-pyramid-head { gap: 12px; }
 .hr-pyramid[data-compare] .hr-pyramid-head > :last-child { text-align: right; }
 .hr-pyramid[data-compare] .hr-pyramid-head .hr-meta { font-weight: 500; white-space: nowrap; }
-.hr-pyramid-cmp { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center; gap: 8px; height: 26px; padding: 0 4px; border-radius: var(--hr-radius-xs); color: var(--hr-text); text-align: right; transition: background-color 140ms ease, transform 160ms var(--hr-ease-out); }
-.hr-pyramid-cmp[data-side="right"] { grid-template-columns: minmax(0, 1fr) 48px; text-align: left; }
+.hr-pyramid-cmp { display: grid; grid-template-columns: calc(48px * var(--hr-scale)) minmax(0, 1fr); align-items: center; gap: 8px; height: calc(26px * var(--hr-scale)); padding: 0 4px; border-radius: var(--hr-radius-xs); color: var(--hr-text); text-align: right; transition: background-color 140ms ease, transform 160ms var(--hr-ease-out); }
+.hr-pyramid-cmp[data-side="right"] { grid-template-columns: minmax(0, 1fr) calc(48px * var(--hr-scale)); text-align: left; }
 button.hr-pyramid-cmp:active { transform: scale(.985); }
 .hr-pyramid-val { font-size: var(--hr-text-12); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hr-pyramid-track { position: relative; height: 14px; border-radius: 4px; background: var(--hr-surface-3); }
@@ -1541,9 +1594,9 @@ button.hr-pyramid-cmp:active { transform: scale(.985); }
 .hr-text-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--hr-text-card-min, 280px)), 1fr)); grid-auto-rows: 1fr; gap: var(--hr-space-3); }   /* все карточки сетки одной высоты, как у KPI */
 .hr-text-card { position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 16px 18px 14px; text-align: left; border-radius: var(--hr-radius-m); background: var(--hr-surface); border: 1px solid var(--hr-line); box-shadow: var(--hr-shadow); color: var(--hr-text);
   transition: transform 160ms var(--hr-ease-out), box-shadow 260ms var(--hr-ease-out), border-color 200ms ease; }
-.hr-text-card:not([data-hr-metric]):not([data-series]) { --metric-color: var(--hr-color-1); }
+.hr-text-card:not([data-hr-metric]):not([data-series]) { --metric-color: var(--hr-color-accent); --metric-line: var(--hr-color-accent-line); --metric-ink: var(--hr-color-accent-ink); --metric-on: var(--hr-color-accent-on); }
 .hr-text-card-label { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--hr-text-2); font-size: var(--hr-text-12); font-weight: 600; }
-.hr-text-card-label::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--metric-color, var(--hr-color-1)); flex: none; }
+.hr-text-card-label::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--metric-color, var(--hr-color-accent)); flex: none; }
 .hr-text-card-label .hr-meta { font-weight: 500; }
 .hr-text-card-rank { margin-left: auto; color: var(--hr-text-3); font-weight: 600; font-variant-numeric: tabular-nums; }
 .hr-text-card-text { margin: 0; font-size: var(--hr-text-14); font-weight: 500; line-height: 1.4; overflow-wrap: break-word; text-wrap: pretty; }
@@ -1566,7 +1619,7 @@ button.hr-pyramid-cmp:active { transform: scale(.985); }
    Раньше они были почти одного веса, и количество спорило с показателем. */
 /* Числовая ячейка — крупное главное число и под ним расшифровка. Главное число 15 px, расшифровка 12 px вторым цветом текста:
    при 14/11 px и третьем цвете цифры на тёмной теме не читались, особенно цветные */
-.hr-table :is(td, th).hr-num .hr-cell-stack > :first-child { font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.hr-table :is(td, th).hr-num .hr-cell-stack > :first-child { font-size: calc(15px * var(--hr-scale)); font-weight: 650; font-variant-numeric: tabular-nums; }
 .hr-table :is(td, th).hr-num .hr-cell-stack > .hr-cell-note { font-size: var(--hr-text-12); font-weight: 500; color: var(--hr-text-2); line-height: 1.35; }
 
 /* =========================================================
@@ -1575,7 +1628,7 @@ button.hr-pyramid-cmp:active { transform: scale(.985); }
 /* закрытое меню фильтра не участвует в раскладке: широкая панель периода не раздвигает страницу на телефоне */
 .hr-dashboard details.hr-dropdown:not([open]) > .hr-dropdown-menu { display: none; }
 /* полосы: колонка значений по самому длинному значению, подпись под названием, «нет данных» */
-.hr-hbars .hr-bar-row { grid-template-columns: minmax(0, 1fr) minmax(44px, var(--hr-hbar-value-w, 44px)); }
+.hr-hbars .hr-bar-row { grid-template-columns: minmax(0, 1fr) minmax(calc(44px * var(--hr-scale)), var(--hr-hbar-value-w, calc(44px * var(--hr-scale)))); }
 .hr-hbar-value { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .hr-hbar-value[data-na] { color: var(--hr-text-3); font-weight: 500; }
 .hr-hbar-label small { display: block; font-size: var(--hr-text-11); font-weight: 400; color: var(--hr-text-3); overflow: hidden; text-overflow: ellipsis; }
@@ -1611,9 +1664,9 @@ span.hr-heat-cell { cursor: default; }
 .hr-table thead tr:not(:last-child) th[colspan] { text-align: center; white-space: normal; border-bottom-color: transparent; padding-bottom: 4px; color: var(--hr-text); }
 .hr-table thead tr:nth-child(2) th { top: var(--hr-thead-row-h, 34px); }
 /* тон числа с переходом в ячейке */
-.hr-table [data-metric-surface][data-tone="good"] { --metric-ink: var(--hr-good-ink); --metric-color: var(--hr-color-2); }
-.hr-table [data-metric-surface][data-tone="bad"] { --metric-ink: var(--hr-bad-ink); --metric-color: var(--hr-color-6); }
-.hr-table [data-metric-surface][data-tone="warn"] { --metric-ink: var(--hr-warn-ink); --metric-color: var(--hr-color-4); }
+.hr-table [data-metric-surface][data-tone="good"] { --metric-ink: var(--hr-good-ink); --metric-color: var(--hr-good); }
+.hr-table [data-metric-surface][data-tone="bad"] { --metric-ink: var(--hr-bad-ink); --metric-color: var(--hr-bad); }
+.hr-table [data-metric-surface][data-tone="warn"] { --metric-ink: var(--hr-warn-ink); --metric-color: var(--hr-warn); }
 /* состав и полоса в столбике ячейки растягиваются на ширину ячейки */
 .hr-cell-stack > :is(.hr-share, .hr-bullet-track) { justify-self: stretch; min-width: 90px; }
 /* группа сегментов в инструментах блока сжимается и прокручивается внутри себя, а не раздвигает страницу */

@@ -68,6 +68,6 @@ python3 ~/.claude/skills/hr-dashboards/scripts/embed.py страница.html
 | `reference/` | правила системы: `basics.md` — обязательный минимум (читается всегда), остальное — справочник по нужде: каркас, графики, компоненты (`components/`, по файлу на компонент), качество, принципы; `project.md` — пути репозитория, где скилл ведут, вне его не нужен |
 | `assets/` | библиотека: `hr-styles.css`, шрифты, `hr-charts.js`, `hr-ui.js` |
 | `demo/` | демо и его исходники |
-| `scripts/` | `embed.py` — встраивание в страницу, `build_demo.py` — сборка демо |
+| `scripts/` | `embed.py` — встраивание в страницу, `build_demo.py` — сборка демо, `check_palette.cjs` и `palette_check.js` — автотест цветов (контраст WCAG 2.2, различимость серий; нужен Node и Playwright) |
 
 Шрифты Onest и Unbounded распространяются по SIL Open Font License, тексты лицензий — в `assets/fonts/`.

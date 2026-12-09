@@ -78,6 +78,14 @@ function render() {
   mk('#c-empty', bars, { labels: [], series: [], height: 's', emptyTitle: 'Нет данных за период', emptyText: 'Выберите другой период или снимите фильтры.' });
   mk('#c-m-none', bars, { labels: Q.slice(4), series: [{ name: 'Серия A', values: D.barsSeries[0].values.slice(4) }], height: 's', valueLabels: true });
   mk('#c-m-hire', bars, { labels: Q.slice(4), series: [{ name: 'Серия A', values: D.barsSeries[0].values.slice(4), color: 'metric:hire' }], height: 's', valueLabels: true });
+  /* --- Цвета и состояния: все серии в настоящих графиках --- */
+  const L7 = Array.from({ length: 7 }, (_, i) => ({ name: 'Серия ' + (i + 1), values: D.lines[i % 3].values.map((v, k) => Math.round(v * (0.55 + i * 0.12) + ((k * (i + 3)) % 9))) }));
+  mk('#c-accent-one', line, { labels: M, series: [{ name: 'Серия A', values: D.lines[0].values, area: true }], height: 's', aria: 'Одна серия без цвета' });
+  mk('#c-pal-line', line, { labels: M, series: [...L7, { name: 'Сравнение', values: D.lines[1].values.map(v => Math.round(v * 0.9)), dashed: true, color: 'muted' }], height: 'l', legend: true, aria: 'Семь серий и сравнение' });
+  mk('#c-pal-bars', bars, { labels: Q.slice(4), series: L7.map(x => ({ name: x.name, values: x.values.slice(0, 4).map(v => Math.round(v / 4)) })), stacked: true, legend: true, height: 'l', aria: 'Семь серий накоплением' });
+  mk('#c-pal-share', share, { parts: [...L7.map((x, i) => ({ name: x.name, value: 10 + ((i * 7 + seed) % 9), color: i + 1 })), { name: 'Другое', value: 6, color: 'other' }], rank: false });
+  mk('#c-pal-deep', bars, { labels: Q.slice(4), series: [{ name: 'Увольнения, по желанию', values: D.barsSeries[1].values.slice(4), color: 'metric:voluntary' }, { name: 'По инициативе компании', values: D.barsSeries[2].values.slice(4).map(v => Math.round(v / 2)), color: 'metric:company' }], legend: true, height: 's', valueLabels: true });
+  colorLab();
   HRUI.refresh();
 }
 
@@ -239,21 +247,63 @@ function cardScreen(r, all) {
 }
 const openList = (title, sub) => HRUI.detail.open(listScreen(title, sub));
 
-/* Образцы цветов */
-function swatches() {
-  const sw = (v, title, sub, mark = '') => `<div class="hr-swatch"><i style="--c:var(${v});--on:${HRChart.onFill(`var(${v})`)}">${mark}</i><span><b>${title}</b><br>${sub}</span></div>`;
-  const names = ['Основной', 'Второй', 'Розовый', 'Жёлтый', 'Синий', 'Оранжевый', 'Тёмно-фиолетовый'];
-  $('#palette').innerHTML = names.map((n, i) => sw(`--hr-color-${i + 1}`, n, `--hr-color-${i + 1}`, i + 1)).join('') + sw('--hr-color-other', 'Другое', '--hr-color-other', '…') + sw('--hr-color-muted', 'Нейтральная серия', '--hr-color-muted');
-  const rules = [...document.styleSheets].flatMap(s => { try { return [...s.cssRules]; } catch (e) { return []; } }).filter(r => r.selectorText === ':root');
-  const metrics = [...new Set(rules.flatMap(r => [...r.style]).filter(p => p.startsWith('--hr-metric-') && !p.endsWith('-ink')))];
+/* Образцы цветов и проверка палитры (scripts/palette_check.js): всё пересчитывается при смене темы */
+const PN = { 1: 'Фиолетовый', 2: 'Зелёный', 3: 'Розовый', 4: 'Жёлтый', 5: 'Синий', 6: 'Оранжевый', 7: 'Тёмно-фиолетовый', other: 'Прочее', muted: 'Сравнение', '6-deep': 'Увольнения, вторая', accent: 'Акцент' };
+const sw = (v, title, sub, mark = '', on) => `<div class="hr-swatch"><i style="--c:var(${v});--on:${on ? `var(${on})` : HRChart.onFill(`var(${v})`)}">${mark}</i><span><b>${title}</b><br>${sub}</span></div>`;
+const STATUS = { pass: ['good', '✓', 'прошло'], fail: ['bad', '✕', 'не прошло'], warn: ['warn', '!', 'нужна подпись'], skip: ['', '–', 'нет на вкладке'], info: ['info', 'i', 'справочно'] };
+const badge = st => { const [t, sym, txt] = STATUS[st] || STATUS.info; return `<span class="hr-badge"${t ? ` data-tone="${t}"` : ''}>${sym} ${txt}</span>`; };
+let checkMode = 'bad';
+function colorLab() {
+  const C = window.HRPaletteCheck; if (!C) return;
+  const keys = [...C.SERIES, ...C.EXTRA, 'accent'];
+  $('#accent-swatches').innerHTML = sw('--hr-accent', 'Акцент', `--hr-accent = серия ${document.documentElement.dataset.theme === 'dark' ? 2 : 1}`, 'Аа', '--hr-on-accent') + sw('--hr-accent-ink', 'Текст ссылок и выбранного', '--hr-accent-ink') + sw('--hr-accent-soft', 'Подложка выбранного', '--hr-accent-soft', '', '--hr-accent-ink');
+  $('#palette-table').innerHTML = '<thead><tr><th>Цвет</th><th>Заливка и текст на ней</th><th>Линия</th><th>Текст</th><th>Токены</th></tr></thead><tbody>' + keys.map(k => { const t = `--hr-color-${k}`;
+    return `<tr><th scope="row">${k === 'accent' ? 'Акцент темы' : (C.SERIES.includes(k) ? k + '. ' : '') + PN[k]}</th>
+      <td><span style="display:inline-grid;place-items:center;min-width:120px;height:32px;padding:0 10px;border-radius:var(--hr-radius-xs);background:var(${t});color:var(${t}-on);font-weight:600">1 234 Аа</span></td>
+      <td><svg width="120" height="20" aria-hidden="true"><path d="M2 14 L30 6 L60 12 L90 4 L118 10" fill="none" stroke="var(${t}-line)" stroke-width="3.25" stroke-linecap="round" stroke-linejoin="round"/></svg></td>
+      <td><b style="color:var(${t}-ink)">1 234 Аа</b></td><td class="hr-meta"><code>${t}</code> · <code>-line</code> · <code>-ink</code> · <code>-on</code></td></tr>`; }).join('') + '</tbody>';
+  const rules = [...document.styleSheets].flatMap(s => { try { return [...s.cssRules]; } catch (e) { return []; } }).filter(r => /(^|, ):root(,|$)/.test(r.selectorText || ''));
+  const metrics = [...new Set(rules.flatMap(r => [...r.style]).filter(p => p.startsWith('--hr-metric-') && !/-(ink|line|on)$/.test(p)))];
   $('#metrics').innerHTML = metrics.map(p => { const ref = rules.find(r => r.style.getPropertyValue(p)).style.getPropertyValue(p).trim();
-    return sw(p, p.replace('--hr-metric-', ''), ref.slice(4, -1)); }).join('');
-  const tx = (v, title, sub) => `<div class="hr-swatch"><i data-text style="--c:var(${v})">1 234 Аа</i><span><b>${title}</b><br>${sub}</span></div>`;
-  $('#inks').innerHTML = tx('--hr-text', 'Основной текст', '--hr-text') + tx('--hr-text-2', 'Вторичный', '--hr-text-2') + tx('--hr-text-3', 'Подписи', '--hr-text-3') + tx('--hr-accent-ink', 'Ссылки и выбранное', '--hr-accent-ink') +
-    names.map((n, i) => tx(`--hr-color-${i + 1}-ink`, n, `--hr-color-${i + 1}-ink`)).join('') + tx('--hr-good-ink', 'Лучше, рост', 'тот же, что у зелёного') + tx('--hr-bad-ink', 'Хуже, падение', 'тот же, что у оранжевого') + tx('--hr-warn-ink', 'Внимание', 'тот же, что у жёлтого');
-  $('#scales').innerHTML = [0, 1, 2, 3, 4, 5].map(i => sw(`--hr-heat-${i}`, 'Шкала ' + i, `--hr-heat-${i}`)).join('') + sw('--hr-sign-pos', 'Выше нуля', '--hr-sign-pos', '+') + sw('--hr-sign-neg', 'Ниже нуля', '--hr-sign-neg', '−') +
-    ['good', 'bad', 'warn'].map(t => `<div class="hr-swatch"><span class="hr-badge" data-tone="${t}" style="height:44px;justify-content:center;border-radius:10px">${{ good: 'лучше', bad: 'хуже', warn: 'внимание' }[t]}</span><span><b>${{ good: 'Лучше', bad: 'Хуже', warn: 'Внимание' }[t]}</b><br>--hr-${t}-ink / bg</span></div>`).join('');
+    return sw(p, p.replace('--hr-metric-', ''), ref.slice(4, -1), '', p + '-on'); }).join('');
+  $('#semantic').innerHTML = C.SEMANTIC.map(k => sw(`--hr-${k}`, C.SEMANTIC_NAMES[k], `--hr-${k} · -ink · -bg · -on`, 'Аа', `--hr-${k}-on`) +
+    `<div class="hr-swatch"><i style="--c:var(--hr-${k}-bg);--on:var(--hr-text)">Аа</i><span><b>Подложка</b><br>--hr-${k}-bg</span></div>`).join('');
+  $('#semantic-use').innerHTML = ['good', 'bad', 'warn', 'info', 'accent'].map(t => `<span class="hr-badge" data-tone="${t}">${{ good: 'лучше', bad: 'хуже', warn: 'внимание', info: 'новое', accent: 'в работе' }[t]}</span>`).join('') + '<span class="hr-badge">обычный</span>' +
+    cell.delta({ value: 4, tone: 'good', suffix: 'п.п.' }) + cell.delta({ value: -3, tone: 'bad', suffix: 'п.п.' }) +
+    '<table class="hr-table" style="width:auto"><tbody><tr data-tone="good"><th scope="row">Строка good</th><td>12</td></tr><tr data-tone="bad"><th scope="row">Строка bad</th><td>7</td></tr><tr data-tone="warn"><th scope="row">Строка warn</th><td>3</td></tr></tbody></table>';
+  $('#neutrals').innerHTML = [['--hr-canvas', 'Холст'], ['--hr-surface', 'Панель'], ['--hr-surface-2', 'Вложенный блок'], ['--hr-surface-3', 'Ячейка, дорожка'], ['--hr-line-strong', 'Линия'], ['--hr-grid', 'Сетка']].map(([v, n]) => sw(v, n, v, 'Аа', '--hr-text')).join('') +
+    [['--hr-text', 'Основной текст'], ['--hr-text-2', 'Вторичный'], ['--hr-text-3', 'Приглушённый']].map(([v, n]) => `<div class="hr-swatch"><i data-text style="--c:var(${v})">1 234 Аа</i><span><b>${n}</b><br>${v}</span></div>`).join('');
+  $('#scales').innerHTML = [0, 1, 2, 3, 4, 5].map(i => sw(`--hr-heat-${i}`, 'Шкала ' + i, `--hr-heat-${i}`, '12', `--hr-heat-${i}-on`)).join('') + sw('--hr-sign-pos', 'Выше нуля', '--hr-sign-pos', '+') + sw('--hr-sign-neg', 'Ниже нуля', '--hr-sign-neg', '−');
+
+  /* проверки */
+  const r = C.run(document, { hidden: true }), all = [...r.approved, ...r.contrast, ...r.components];
+  const de = r.distinct, deFail = de.filter(d => d.status === 'fail').length, cnt = st => all.filter(x => x.status === st).length;
+  const kpi = (title, value, sub, tone) => `<article class="hr-kpi"${tone ? ` data-tone="${tone}"` : ''}><span class="hr-kpi-label">${title}</span><div class="hr-kpi-value">${value}</div><div class="hr-kpi-sub">${sub}</div></article>`;
+  $('#check-summary').innerHTML = kpi('Прошло', cnt('pass'), `из ${all.length - cnt('skip')} проверок контраста и HEX`) + kpi('Не прошло', cnt('fail'), 'контраст или HEX ниже порога') +
+    kpi('Нужна подпись', cnt('warn'), 'заливка без 3:1: нужны подписи или легенда') + kpi('Пары серий', `${de.length - deFail} из ${de.length}`, `различимы; не различимы: ${deFail}`);
+  const rows = all.filter(x => checkMode === 'all' ? true : x.status === 'fail' || x.status === 'warn');
+  $('#check-table').innerHTML = '<thead><tr><th>Статус</th><th>Группа</th><th>Проверка</th><th class="hr-num">Значение</th><th class="hr-num">Порог</th><th>Цвета</th></tr></thead><tbody>' +
+    (rows.length ? rows.map(x => `<tr><td>${badge(x.status)}</td><td>${esc(x.group)}</td><td>${esc(x.item)}${x.note ? `<div class="hr-meta">${esc(x.note)}</div>` : ''}</td><td class="hr-num">${x.kind === 'hex' ? esc(String(x.value)) : x.value == null ? '—' : nf(x.value, 2) + ':1'}</td><td class="hr-num">${x.kind === 'hex' ? esc(x.need) : x.need ? nf(x.need, 1) + ':1' : '—'}</td>` +
+      `<td>${x.fg ? `<span class="hr-row" style="gap:6px;flex-wrap:nowrap"><span style="display:inline-grid;place-items:center;width:34px;height:22px;border-radius:var(--hr-radius-xs);background:${x.bg};color:${x.fg};font-weight:700;box-shadow:inset 0 0 0 1px var(--hr-line)">Аа</span><code>${x.fg}</code> на <code>${x.bg}</code></span>` : ''}</td></tr>`).join('')
+      : `<tr><td colspan="6">${badge('pass')} Все проверки прошли</td></tr>`) + '</tbody>';
+
+  /* матрицы различимости */
+  const S = C.SERIES, cellDE = (d, v) => { const ok = d.values[v] >= C.need(v); return `<span class="hr-badge" data-tone="${ok ? 'good' : 'bad'}" title="${ok ? 'прошло' : 'не прошло'}">${ok ? '✓' : '✕'} ${nf(d.values[v], 1)}</span>`; };
+  $('#de-matrices').innerHTML = ['fill', 'line'].map(kind => `<h3 class="hr-sub-title" style="margin-top:8px">${kind === 'fill' ? 'Заливки' : 'Линии'} <span class="hr-meta">${S.map(k => k + ' — ' + PN[k].toLowerCase()).join(', ')}</span></h3><div class="hr-blocks">` + C.VISION.map(v =>
+    `<div class="hr-sub"><div class="hr-sub-title">${C.VISION_NAMES[v]} <span class="hr-meta">порог ΔE00 ≥ ${C.need(v)}</span></div><div class="hr-table-scroll"><table class="hr-table"><thead><tr><th></th>${S.map(k => `<th class="hr-num"><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--hr-color-${k}${kind === 'line' ? '-line' : ''})"></span> ${k}</th>`).join('')}</tr></thead><tbody>` +
+    S.map((a, i) => `<tr><th scope="row" title="${PN[a]}"><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--hr-color-${a}${kind === 'line' ? '-line' : ''})"></span> ${a}</th>` + S.map((b, j) => { if (i === j) return '<td class="hr-num hr-meta">—</td>';
+      const d = de.find(x => x.kind === kind && ((x.a === a && x.b === b) || (x.a === b && x.b === a))); return `<td class="hr-num">${d ? cellDE(d, v) : ''}</td>`; }).join('') + '</tr>').join('') + '</tbody></table></div></div>').join('') + '</div>').join('') +
+    `<h3 class="hr-sub-title" style="margin-top:16px">Пары с нейтральными сериями и второй метрикой увольнений</h3><div class="hr-table-scroll"><table class="hr-table"><thead><tr><th>Пара</th><th>Вид</th>${C.VISION.map(v => `<th class="hr-num">${C.VISION_NAMES[v]}</th>`).join('')}</tr></thead><tbody>` +
+    de.filter(d => d.set === 'extra').map(d => `<tr><th scope="row">${PN[d.a]} — ${PN[d.b]}</th><td>${d.kind === 'fill' ? 'заливка' : 'линия'}</td>${C.VISION.map(v => `<td class="hr-num">${cellDE(d, v)}</td>`).join('')}</tr>`).join('') + '</tbody></table></div>';
+
+  /* симуляции */
+  const pal = r.palette, rgb = c => `rgb(${c.slice(0, 3).map(Math.round).join(' ')})`;
+  $('#cvd-sim').innerHTML = `<div class="hr-table-scroll"><table class="hr-table"><thead><tr><th>Зрение</th><th>Заливки 1–7, прочее, сравнение, 6-deep</th><th>Линии</th></tr></thead><tbody>` + C.VISION.map(v => `<tr><th scope="row">${C.VISION_NAMES[v]}</th>` +
+    ['fill', 'line'].map(kind => `<td><span class="hr-row" style="gap:4px;flex-wrap:nowrap">${[...S, ...C.EXTRA].map(k => pal[k]?.[kind] ? (kind === 'fill' ? `<span title="${PN[k]}" style="display:inline-grid;place-items:center;width:30px;height:30px;border-radius:var(--hr-radius-xs);background:${rgb(C.simulate(pal[k].fill, v))};font-size:11px;font-weight:700;color:${rgb(C.simulate(pal[k].on || pal[k].fill, v))}">${C.SERIES.includes(k) ? k : '·'}</span>`
+      : `<svg width="30" height="30" aria-label="${PN[k]}"><path d="M3 22 L12 10 L19 18 L27 7" fill="none" stroke="${rgb(C.simulate(pal[k].line, v))}" stroke-width="3.25" stroke-linecap="round" stroke-linejoin="round"/></svg>`) : '').join('')}</span></td>`).join('') + '</tr>').join('') + '</tbody></table></div>';
 }
+new MutationObserver(() => requestAnimationFrame(colorLab)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+$('#check-filter').addEventListener('hr-change', e => { checkMode = e.detail; colorLab(); });
 
 /* Временной фильтр: в шапке и три варианта на странице фильтров */
 const PRESETS = [{ label: '3 месяца', months: 3 }, { label: '12 месяцев', months: 12 }, { label: 'Всё время', all: true }], RANGE = { min: '2025-01', max: '2026-11', partial: true, fiscalStart: 10 };
@@ -277,5 +327,5 @@ document.addEventListener('click', e => { const k = e.target.closest('.hr-kpi[da
 $('#detail-btn').onclick = $('#detail-list').onclick = () => openList();
 $('#detail-card').onclick = () => HRUI.detail.open(cardScreen(demoItems()[1]));
 $('#detail-mode').addEventListener('hr-change', e => { detailSize = e.detail; });
-swatches(); render();
+render();
 })();
